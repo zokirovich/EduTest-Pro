@@ -11,6 +11,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 export async function writeAuditLog(entry: AuditEntry, meta: RequestMeta): Promise<void> {
   const admin = createSupabaseAdminClient();
   const { error } = await admin.from("audit_logs").insert({
+    organization_id: entry.organizationId,
     action: entry.action,
     status: entry.status,
     actor_id: entry.actorId,

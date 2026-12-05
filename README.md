@@ -36,24 +36,26 @@ notepad .env.local
 
 > `.env.local` to'ldirilmasa server **ishga tushmaydi** va qaysi o'zgaruvchi yetishmayotganini aytadi.
 
-## Ma'lumotlar bazasi (migratsiya)
+## Ma'lumotlar bazasi
 
-**Variant A — Dashboard orqali (Docker'siz):** Supabase Dashboard → SQL Editor →
-`supabase\migrations\20261204000000_init.sql` mazmunini qo'yib, **Run**.
+Batafsil: [docs/database.md](docs/database.md) (ER diagramma, jadvallar, RLS modeli).
 
-**Variant B — Supabase CLI:**
+Supabase Dashboard → **SQL Editor** → **New query** da quyidagi fayllarni **tartib bilan** bittadan
+qo'yib **Run** qiling:
+
+| #   | Fayl                                                 | Natija                                                       |
+| --- | ---------------------------------------------------- | ------------------------------------------------------------ |
+| 1   | `supabase/migrations/20261204000000_init.sql`        | 0-bosqich (allaqachon bajarilgan bo'lsa — o'tkazib yuboring) |
+| 2   | `supabase/migrations/20261205000000_core_schema.sql` | 20 jadval, RLS, RPC                                          |
+| 3   | `supabase/seed/seed.sql` _(ixtiyoriy, faqat demo)_   | jadval: 1 / 1 / 2 / 20 / 12 / 12                             |
+| 4   | `supabase/tests/rls_test.sql`                        | `64 / 64 o'tdi · ✅ HAMMASI YASHIL`                          |
+
+Supabase CLI bilan (ixtiyoriy):
 
 ```powershell
 npx supabase login
 npx supabase link --project-ref <PROJECT_REF>
 npx supabase db push
-```
-
-RLS testlari (Docker kerak):
-
-```powershell
-npx supabase start
-npx supabase test db
 ```
 
 ## Ishga tushirish

@@ -9,8 +9,9 @@ import type { SessionUser } from "./types";
 /**
  * Joriy foydalanuvchini qaytaradi yoki null.
  * - Token Supabase Auth serverida tekshiriladi (getUser).
- * - Rol faqat bazadagi `profiles` jadvalidan olinadi (JWT/mijozga ishonilmaydi).
- * - Faol bo'lmagan (is_active=false) foydalanuvchi sessiyasiz deb hisoblanadi.
+ * - Rol faqat bazadagi `organization_members` jadvalidan olinadi (JWT/mijozga ishonilmaydi).
+ * - Profil yoki a'zolik faol bo'lmasa (is_active=false, deleted_at) — sessiyasiz deb hisoblanadi.
+ * Ikkala so'rov ham foydalanuvchining o'z sessiyasi bilan, RLS ostida bajariladi.
  * React `cache` bir so'rov davomida takroriy chaqiruvlarni birlashtiradi.
  */
 export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
@@ -24,7 +25,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("role, full_name, is_active, must_change_password")
+    .select("organization_id, login, full_name, is_active, must_change_password, deleted_at")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -32,12 +33,27 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     console.error("[auth] profilni o'qishda xato", { userId: user.id, code: profileError.code });
     return null;
   }
-  if (!profile || !profile.is_active) return null;
+  if (!profile || !profile.is_active || profile.deleted_at) return null;
+
+  const { data: member, error: memberError } = await supabase
+    .from("organization_members")
+    .select("role, is_active")
+    .eq("user_id", user.id)
+    .eq("organization_id", profile.organization_id)
+    .maybeSingle();
+
+  if (memberError) {
+    console.error("[auth] a'zolikni o'qishda xato", { userId: user.id, code: memberError.code });
+    return null;
+  }
+  if (!member || !member.is_active) return null;
 
   return {
     id: user.id,
     email: user.email ?? null,
-    role: profile.role,
+    organizationId: profile.organization_id,
+    login: profile.login,
+    role: member.role,
     fullName: profile.full_name,
     mustChangePassword: profile.must_change_password,
   };

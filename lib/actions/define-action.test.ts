@@ -9,6 +9,8 @@ import { ActionError } from "./errors";
 const teacher: SessionUser = {
   id: "11111111-1111-1111-1111-111111111111",
   email: "t@test.uz",
+  organizationId: "33333333-3333-3333-3333-333333333333",
+  login: "teacher.1",
   role: "teacher",
   fullName: "O'qituvchi",
   mustChangePassword: false,
@@ -16,6 +18,7 @@ const teacher: SessionUser = {
 const student: SessionUser = {
   ...teacher,
   id: "22222222-2222-2222-2222-222222222222",
+  login: "student.1",
   role: "student",
 };
 
@@ -73,7 +76,12 @@ describe("defineAction", () => {
     expect(res).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
     expect(handler).not.toHaveBeenCalled();
     expect(audits).toHaveLength(1);
-    expect(audits[0]).toMatchObject({ status: "denied", actorId: student.id, action: "x.create" });
+    expect(audits[0]).toMatchObject({
+      status: "denied",
+      actorId: student.id,
+      organizationId: student.organizationId,
+      action: "x.create",
+    });
   });
 
   it("Zod xatosi maydon bo'yicha qaytadi, handler chaqirilmaydi", async () => {

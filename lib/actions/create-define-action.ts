@@ -11,6 +11,7 @@ import { ActionError, failure, type ActionResult, type FieldErrors } from "./err
 /* ------------------------------------------------------------------ */
 
 export type AuditEntry = {
+  organizationId: string | null;
   action: string;
   status: "success" | "denied" | "error";
   actorId: string | null;
@@ -107,11 +108,14 @@ export function createDefineAction(deps: ActionDeps) {
       const meta = await deps.getRequestMeta();
       let user: SessionUser | null = null;
 
-      const audit = (entry: Omit<AuditEntry, "action" | "actorId" | "actorRole">) =>
+      const audit = (
+        entry: Omit<AuditEntry, "action" | "actorId" | "actorRole" | "organizationId">,
+      ) =>
         deps
           .writeAudit(
             {
               action: config.name,
+              organizationId: user?.organizationId ?? null,
               actorId: user?.id ?? null,
               actorRole: user?.role ?? null,
               ...entry,

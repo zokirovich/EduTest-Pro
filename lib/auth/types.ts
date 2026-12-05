@@ -1,13 +1,19 @@
-import type { AppRole } from "@/lib/supabase/database.types";
+import type { UserRole } from "@/lib/supabase/database.types";
 
-export type Role = AppRole;
+export type Role = UserRole;
 
-export const ROLES = ["admin", "teacher", "student"] as const satisfies readonly Role[];
+export const ROLES = ["owner", "admin", "teacher", "student"] as const satisfies readonly Role[];
 
-/** Sessiyadagi tasdiqlangan foydalanuvchi (profil bilan birga). */
+/** Tez-tez ishlatiladigan rol to'plamlari. */
+export const ADMIN_ROLES = ["owner", "admin"] as const satisfies readonly Role[];
+export const STAFF_ROLES = ["owner", "admin", "teacher"] as const satisfies readonly Role[];
+
+/** Sessiyadagi tasdiqlangan foydalanuvchi (profil va tashkilotdagi roli bilan). */
 export type SessionUser = {
   id: string;
   email: string | null;
+  organizationId: string;
+  login: string;
   role: Role;
   fullName: string;
   mustChangePassword: boolean;
