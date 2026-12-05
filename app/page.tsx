@@ -1,5 +1,16 @@
-import { BarChart3, CheckCircle2, GraduationCap, ShieldCheck, Users, XCircle } from "lucide-react";
+import {
+  BarChart3,
+  CheckCircle2,
+  GraduationCap,
+  LogIn,
+  ShieldCheck,
+  UserPlus,
+  Users,
+  XCircle,
+} from "lucide-react";
+import Link from "next/link";
 
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { checkHealth } from "@/lib/health";
 import { messages } from "@/lib/i18n";
@@ -41,6 +52,20 @@ export default async function HomePage() {
         </div>
         <h1 className="text-4xl font-bold tracking-tight">{messages.app.name}</h1>
         <p className="text-muted-foreground max-w-2xl text-lg">{messages.app.tagline}</p>
+        <div className="mt-2 flex flex-wrap gap-3">
+          <Button asChild size="lg">
+            <Link href="/login">
+              <LogIn aria-hidden />
+              {m.login}
+            </Link>
+          </Button>
+          <Button asChild size="lg" variant="outline">
+            <Link href="/register">
+              <UserPlus aria-hidden />
+              {m.register}
+            </Link>
+          </Button>
+        </div>
       </header>
 
       <section className="grid gap-4 sm:grid-cols-3">

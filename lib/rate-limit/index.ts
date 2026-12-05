@@ -103,3 +103,25 @@ export class UpstashRateLimiter implements RateLimiter {
     return { allowed: count <= rule.limit, remaining: Math.max(0, rule.limit - count), resetAt };
   }
 }
+
+/**
+ * Asosiy limiter (Upstash) ishlamay qolsa — xato logga yoziladi va zaxira (xotira) limiterga o'tiladi.
+ * Sabab: bu umumiy so'rovlar limiti; tashqi xizmat nosozligi butun ilovani (kirishni) to'xtatmasligi kerak.
+ * Asosiy brute-force himoyasi (auth_throttle, Postgres) bunga bog'liq emas va "yopiq" ishlaydi.
+ */
+export class FallbackRateLimiter implements RateLimiter {
+  constructor(
+    private readonly primary: RateLimiter,
+    private readonly fallback: RateLimiter,
+    private readonly onError: (err: unknown) => void,
+  ) {}
+
+  async check(key: string, rule: RateLimitRule): Promise<RateLimitResult> {
+    try {
+      return await this.primary.check(key, rule);
+    } catch (err) {
+      this.onError(err);
+      return this.fallback.check(key, rule);
+    }
+  }
+}

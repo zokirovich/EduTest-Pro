@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { MemoryRateLimiter, UpstashRateLimiter } from "./index";
+import { FallbackRateLimiter, MemoryRateLimiter, UpstashRateLimiter } from "./index";
 
 describe("MemoryRateLimiter", () => {
   it("limitgacha ruxsat beradi, keyin to'xtatadi, oyna tugagach tiklanadi", async () => {
@@ -67,5 +67,30 @@ describe("UpstashRateLimiter", () => {
     const fetchImpl = vi.fn().mockResolvedValue(new Response("err", { status: 500 }));
     const rl = new UpstashRateLimiter("https://x.upstash.io", "tok", "p:", fetchImpl);
     await expect(rl.check("k", { limit: 1, windowMs: 1000 })).rejects.toThrow(/HTTP 500/);
+  });
+});
+
+describe("FallbackRateLimiter", () => {
+  it("Upstash xato bersa xotiradagi limiterga o'tadi va xatoni xabar qiladi", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(new Response("not found", { status: 404 }));
+    const onError = vi.fn();
+    const rl = new FallbackRateLimiter(
+      new UpstashRateLimiter("https://x.upstash.io", "tok", "p:", fetchImpl),
+      new MemoryRateLimiter(() => 0),
+      onError,
+    );
+    const rule = { limit: 2, windowMs: 1000 };
+    expect((await rl.check("k", rule)).allowed).toBe(true);
+    expect((await rl.check("k", rule)).allowed).toBe(true);
+    expect((await rl.check("k", rule)).allowed).toBe(false); // zaxira limiter ham cheklaydi
+    expect(onError).toHaveBeenCalled();
+  });
+
+  it("asosiy limiter ishlasa zaxiraga tegmaydi", async () => {
+    const primary = new MemoryRateLimiter(() => 0);
+    const fallback = { check: vi.fn() };
+    const rl = new FallbackRateLimiter(primary, fallback, vi.fn());
+    await rl.check("k", { limit: 1, windowMs: 1000 });
+    expect(fallback.check).not.toHaveBeenCalled();
   });
 });

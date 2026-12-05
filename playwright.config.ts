@@ -1,20 +1,32 @@
+import { loadEnvConfig } from "@next/env";
 import { defineConfig, devices } from "@playwright/test";
+
+// .env.local'dagi Supabase kalitlari global-setup/teardown uchun kerak (test foydalanuvchilarini yaratish).
+loadEnvConfig(process.cwd());
 
 const PORT = Number(process.env.PORT ?? 3000);
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: "./e2e",
-  fullyParallel: true,
+  testIgnore: ["**/support/**"],
+  fullyParallel: false,
+  workers: 1,
   forbidOnly: Boolean(process.env.CI),
-  retries: process.env.CI ? 2 : 0,
+  retries: 0,
   reporter: process.env.CI ? "github" : "list",
-  timeout: 30_000,
+  // Dev rejimda sahifa birinchi ochilganda kompilyatsiya qilinadi, Supabase (Frankfurt) bilan
+  // bir necha so'rov ham bor — birinchi kirish 20+ soniya olishi mumkin.
+  timeout: 120_000,
+  expect: { timeout: 45_000 },
+  globalSetup: "./e2e/support/global-setup.ts",
+  globalTeardown: "./e2e/support/global-teardown.ts",
   use: {
     baseURL,
     locale: "uz-UZ",
     timezoneId: "Asia/Tashkent",
-    trace: "on-first-retry",
+    trace: "retain-on-failure",
+    navigationTimeout: 60_000,
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: process.env.PLAYWRIGHT_BASE_URL
@@ -24,5 +36,8 @@ export default defineConfig({
         url: baseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,
+        // Server xatolari (masalan, "[action] kutilmagan xato") test natijasi bilan birga ko'rinsin.
+        stdout: "pipe",
+        stderr: "pipe",
       },
 });

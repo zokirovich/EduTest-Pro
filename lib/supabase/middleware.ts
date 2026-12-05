@@ -1,31 +1,42 @@
-import { createServerClient } from "@supabase/ssr";
-import { NextResponse, type NextRequest } from "next/server";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import type { NextRequest, NextResponse } from "next/server";
 
+import type { RouteSession } from "@/lib/auth/routes";
 import { publicEnv } from "@/lib/env/public";
 
+import { hardenCookieOptions, SESSION_COOKIE_OPTIONS } from "./cookies";
 import type { Database } from "./database.types";
 
+type PendingCookie = { name: string; value: string; options: CookieOptions };
+
 /**
- * Har so'rovda Supabase sessiyasini yangilaydi (access token muddati tugasa refresh).
- * Rolga qarab yo'naltirish 1-bosqichda shu funksiyaga qo'shiladi.
+ * Middleware uchun: Supabase sessiyasini yangilaydi (token muddati tugasa refresh) va
+ * kerak bo'lsa foydalanuvchining roli va "parolni almashtirish shart" belgisini o'qiydi.
+ * Rol faqat bazadan (RLS ostida, foydalanuvchining o'z qatorlari) olinadi.
+ *
+ * Yangilangan cookie'lar `applyCookies` orqali yakuniy javobga (next yoki redirect) qo'yiladi.
  */
-export async function updateSession(request: NextRequest) {
+export async function getMiddlewareSession(
+  request: NextRequest,
+  { loadRole }: { loadRole: boolean },
+): Promise<{ session: RouteSession; applyCookies: (res: NextResponse) => NextResponse }> {
   const env = publicEnv();
-  let response = NextResponse.next({ request });
+  const pending: PendingCookie[] = [];
 
   const supabase = createServerClient<Database>(
     env.NEXT_PUBLIC_SUPABASE_URL,
     env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     {
+      cookieOptions: SESSION_COOKIE_OPTIONS,
       cookies: {
         getAll() {
           return request.cookies.getAll();
         },
         setAll(cookiesToSet) {
-          for (const { name, value } of cookiesToSet) request.cookies.set(name, value);
-          response = NextResponse.next({ request });
           for (const { name, value, options } of cookiesToSet) {
-            response.cookies.set(name, value, options);
+            // keyingi handler'lar (Server Components) yangilangan tokenni ko'rishi uchun
+            request.cookies.set(name, value);
+            pending.push({ name, value, options: hardenCookieOptions(options) });
           }
         },
       },
@@ -33,7 +44,37 @@ export async function updateSession(request: NextRequest) {
   );
 
   // Muhim: getUser() tokenni Supabase Auth serverida tekshiradi (getSession() emas).
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  return response;
+  let session: RouteSession = null;
+  if (user && loadRole) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("organization_id, is_active, must_change_password, deleted_at")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (profile && profile.is_active && !profile.deleted_at) {
+      const { data: member } = await supabase
+        .from("organization_members")
+        .select("role, is_active")
+        .eq("user_id", user.id)
+        .eq("organization_id", profile.organization_id)
+        .maybeSingle();
+
+      if (member?.is_active) {
+        session = { role: member.role, mustChangePassword: profile.must_change_password };
+      }
+    }
+  }
+
+  return {
+    session,
+    applyCookies(res) {
+      for (const { name, value, options } of pending) res.cookies.set(name, value, options);
+      return res;
+    },
+  };
 }

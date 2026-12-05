@@ -21,7 +21,8 @@ create temp table rls_results (
 );
 
 -- Bitta tekshiruv: p_expect >= 0 — so'rov qaytargan son shu bo'lishi kerak;
---                  p_expect = -1 — so'rov XATO bilan tugashi kerak (taqiq).
+--                  p_expect = -1 — so'rov XATO bilan tugashi kerak (taqiq);
+--                  p_expect = -2 — so'rov xatosiz bajarilishi kerak.
 create or replace function pg_temp.run_check(
   p_name text, p_role text, p_uid uuid, p_sql text, p_expect integer
 ) returns jsonb
@@ -39,17 +40,21 @@ begin
   end if;
 
   begin
-    if p_expect < 0 then
+    if p_expect = -1 then
       execute p_sql;
       v_ok := false;
       v_msg := 'taqiq kutilgan edi, lekin amal bajarildi';
+    elsif p_expect = -2 then
+      execute p_sql;
+      v_ok := true;
+      v_msg := 'bajarildi';
     else
       execute p_sql into v_n;
       v_ok := v_n = p_expect;
       v_msg := format('kutilgan %s, olindi %s', p_expect, v_n);
     end if;
   exception when others then
-    v_ok := p_expect < 0;
+    v_ok := p_expect = -1;
     v_msg := format('%s: %s', sqlstate, sqlerrm);
   end;
 
@@ -79,6 +84,7 @@ declare
   a1 uuid := gen_random_uuid(); a2 uuid := gen_random_uuid(); a3 uuid := gen_random_uuid();
   aq1 uuid := gen_random_uuid(); aq2 uuid := gen_random_uuid(); aq3 uuid := gen_random_uuid();
   n1 uuid := gen_random_uuid(); n2 uuid := gen_random_uuid();
+  newT uuid := gen_random_uuid(); gone uuid := gen_random_uuid();
   u uuid;
   snap1 jsonb; snap2 jsonb;
 begin
@@ -90,7 +96,7 @@ begin
       (orgA, 'Test A', 'rls-test-a-' || substr(orgA::text, 1, 8)),
       (orgB, 'Test B', 'rls-test-b-' || substr(orgB::text, 1, 8));
 
-    foreach u in array array[adminA, t1, t2, s1, s2, s3, tB, sB] loop
+    foreach u in array array[adminA, t1, t2, s1, s2, s3, tB, sB, newT, gone] loop
       insert into auth.users (id, aud, role, email, created_at, updated_at)
       values (u, 'authenticated', 'authenticated', u::text || '@rls.test', now(), now());
     end loop;
@@ -99,12 +105,13 @@ begin
       (adminA, orgA, 'admin.a', 'Admin A'), (t1, orgA, 'teacher.1', 'Teacher 1'),
       (t2, orgA, 'teacher.2', 'Teacher 2'), (s1, orgA, 'student.1', 'Student 1'),
       (s2, orgA, 'student.2', 'Student 2'), (s3, orgA, 'student.3', 'Student 3'),
-      (tB, orgB, 'teacher.b', 'Teacher B'), (sB, orgB, 'student.b', 'Student B');
+      (tB, orgB, 'teacher.b', 'Teacher B'), (sB, orgB, 'student.b', 'Student B'),
+      (gone, orgA, 'gone.user', 'O''chiriladigan');
 
     insert into public.organization_members (organization_id, user_id, role) values
       (orgA, adminA, 'admin'), (orgA, t1, 'teacher'), (orgA, t2, 'teacher'),
       (orgA, s1, 'student'), (orgA, s2, 'student'), (orgA, s3, 'student'),
-      (orgB, tB, 'teacher'), (orgB, sB, 'student');
+      (orgB, tB, 'teacher'), (orgB, sB, 'student'), (orgA, gone, 'student');
 
     insert into public.subjects (id, organization_id, name) values (subjA, orgA, 'Informatika');
 
@@ -151,7 +158,8 @@ begin
     insert into public.notifications (id, organization_id, user_id, type, title) values
       (n1, orgA, s1, 'info', 'S1 uchun'), (n2, orgA, s2, 'info', 'S2 uchun');
     insert into public.audit_logs (organization_id, actor_id, action, status) values
-      (orgA, adminA, 'test.fixture', 'success'), (orgB, tB, 'test.fixture', 'success');
+      (orgA, adminA, 'test.fixture', 'success'), (orgB, tB, 'test.fixture', 'success'),
+      (orgA, gone, 'test.fixture.gone', 'success');
 
     ------------------------------------------------------------------
     -- 1. anon — hech narsa
@@ -163,7 +171,7 @@ begin
     r := r || pg_temp.run_check('anon: exams o''qiy olmaydi', 'anon', null,
       'select count(*) from public.exams', -1);
     r := r || pg_temp.run_check('anon: private funksiyalarni chaqira olmaydi', 'anon', null,
-      format('select count(*) from (select private.is_org_admin(%L)) x', orgA), -1);
+      format('select private.is_org_admin(%L)', orgA), -1);
 
     ------------------------------------------------------------------
     -- 2. student (s1)
@@ -261,7 +269,7 @@ begin
     r := r || pg_temp.run_check('admin: o''z tashkilotidagi barcha banklar', 'authenticated', adminA,
       'select count(*) from public.question_banks', 2);
     r := r || pg_temp.run_check('admin: o''z tashkiloti audit jurnali', 'authenticated', adminA,
-      'select count(*) from public.audit_logs', 1);
+      'select count(*) from public.audit_logs', 2);
     r := r || pg_temp.run_check('admin: boshqa tashkilot ma''lumotini ko''rmaydi', 'authenticated', adminA,
       format('select count(*) from public.profiles where organization_id = %L', orgB), 0);
 
@@ -311,12 +319,73 @@ begin
     r := r || pg_temp.run_check('tuzilma: SECURITY DEFINER funksiyalarda search_path='''' ', null, null,
       $q$select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
          where p.prosecdef
-           and (n.nspname = 'private' or (n.nspname = 'public' and p.proname = 'grade_attempt'))
+           and (n.nspname = 'private' or (n.nspname = 'public' and p.proname = any (array[
+             'grade_attempt', 'auth_throttle_status', 'auth_throttle_hit', 'auth_throttle_reset',
+             'resolve_login_email', 'register_organization'])))
            and not coalesce(p.proconfig @> array['search_path=""'], false)$q$, 0);
-    r := r || pg_temp.run_check('tuzilma: loyihaning barcha SECURITY DEFINER funksiyalari topildi (16)', null, null,
+    r := r || pg_temp.run_check('tuzilma: loyihaning barcha SECURITY DEFINER funksiyalari topildi (21)', null, null,
       $q$select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
          where p.prosecdef
-           and (n.nspname = 'private' or (n.nspname = 'public' and p.proname = 'grade_attempt'))$q$, 16);
+           and (n.nspname = 'private' or (n.nspname = 'public' and p.proname = any (array[
+             'grade_attempt', 'auth_throttle_status', 'auth_throttle_hit', 'auth_throttle_reset',
+             'resolve_login_email', 'register_organization'])))$q$, 21);
+
+    ------------------------------------------------------------------
+    -- 8. Autentifikatsiya yordamchilari (2-bosqich)
+    ------------------------------------------------------------------
+    r := r || pg_temp.run_check('auth: anon login→email aniqlay olmaydi', 'anon', null,
+      'select public.resolve_login_email(''x'', ''y'')', -1);
+    r := r || pg_temp.run_check('auth: student throttle''ni chetlab o''ta olmaydi', 'authenticated', s1,
+      format('select public.auth_throttle_reset(%L)', 'id:x'), -1);
+    r := r || pg_temp.run_check('auth: student auth_throttle jadvalini ko''ra olmaydi', 'authenticated', s1,
+      'select count(*) from public.auth_throttle', -1);
+    r := r || pg_temp.run_check('auth: student tashkilot ro''yxatdan o''tkaza olmaydi', 'authenticated', s1,
+      format('select public.register_organization(%L, %L, %L, %L, %L)', s1, 'X', 'x-org', 'X', 'xx'), -1);
+    r := r || pg_temp.run_check('auth: server login→email aniqlaydi', 'service_role', null,
+      format('select count(*) from (select public.resolve_login_email(%L, %L) e) z where e = %L',
+             (select slug from public.organizations where id = orgA), 'STUDENT.1', s1::text || '@rls.test'), 1);
+    r := r || pg_temp.run_check('auth: noma''lum login uchun null', 'service_role', null,
+      format('select count(*) from (select public.resolve_login_email(%L, %L) e) z where e is null',
+             (select slug from public.organizations where id = orgA), 'no.such.user'), 1);
+    r := r || pg_temp.run_check('auth: 4 ta xato — hali blok yo''q', 'service_role', null,
+      $q$select count(*) from (select public.auth_throttle_hit('id:rls-test', 5, 900, 900) l
+         from generate_series(1, 4)) z where l is not null$q$, 0);
+    r := r || pg_temp.run_check('auth: 5-xatodan keyin bloklanadi', 'service_role', null,
+      $q$select count(*) from (select public.auth_throttle_hit('id:rls-test', 5, 900, 900) l) z
+         where l > now() + interval '14 minutes'$q$, 1);
+    r := r || pg_temp.run_check('auth: blok holati ko''rinadi (login yoki IP kaliti bo''yicha)', 'service_role', null,
+      $q$select count(*) from (select public.auth_throttle_status(array['ip:none', 'id:rls-test']) l) z where l is not null$q$, 1);
+    -- blok muddatini sun'iy ravishda o'tkazib yuboramiz
+    r := r || pg_temp.run_check('auth: (tayyorlov) blok muddati o''tdi', null, null,
+      $q$with x as (update public.auth_throttle set locked_until = now() - interval '1 second'
+         where key = 'id:rls-test' returning 1) select count(*) from x$q$, 1);
+    r := r || pg_temp.run_check('auth: blok tugagach yangi xato darhol bloklamaydi', 'service_role', null,
+      $q$select count(*) from (select public.auth_throttle_hit('id:rls-test', 5, 900, 900) l) z where l is null$q$, 1);
+    r := r || pg_temp.run_check('auth: blok tugagach hisob 1 dan boshlanadi', null, null,
+      $q$select count(*) from public.auth_throttle where key = 'id:rls-test' and failures = 1 and locked_until is null$q$, 1);
+    r := r || pg_temp.run_check('auth: (tayyorlov) qayta bloklash', 'service_role', null,
+      $q$select count(*) from (select public.auth_throttle_hit('id:rls-test', 5, 900, 900) l
+         from generate_series(1, 4)) z where l is not null$q$, 1);
+    r := r || pg_temp.run_check('auth: reset chaqiriladi', 'service_role', null,
+      $q$select public.auth_throttle_reset('id:rls-test')$q$, -2);
+    r := r || pg_temp.run_check('auth: resetdan keyin blok yo''q', 'service_role', null,
+      $q$select count(*) from (select public.auth_throttle_status(array['id:rls-test']) l) s where s.l is null$q$, 1);
+    r := r || pg_temp.run_check('auth: ro''yxatdan o''tish tashkilot ID qaytaradi', 'service_role', null,
+      format($q$select count(*) from (select public.register_organization(%L, 'Yangi maktab', %L, 'Yangi O''qituvchi', 'Yangi.Teacher') o) z
+         where o is not null$q$, newT, 'rls-new-' || substr(newT::text, 1, 8)), 1);
+    r := r || pg_temp.run_check('auth: yangi o''qituvchi — owner, login kichik harfda, parol almashtirish shart emas', null, null,
+      format($q$select count(*) from public.organization_members m
+         join public.profiles p on p.id = m.user_id
+         join public.organizations o on o.id = m.organization_id
+         where m.user_id = %L and m.role = 'owner' and p.login = 'yangi.teacher'
+           and not p.must_change_password and o.slug = %L$q$, newT, 'rls-new-' || substr(newT::text, 1, 8)), 1);
+    r := r || pg_temp.run_check('auth: band tashkilot kodi bilan ro''yxatdan o''tib bo''lmaydi', 'service_role', null,
+      format('select public.register_organization(%L, %L, %L, %L, %L)',
+             tB, 'Dublikat', (select slug from public.organizations where id = orgA), 'X', 'dup.user'), -1);
+    r := r || pg_temp.run_check('audit: jurnal yozuvi bor foydalanuvchini o''chirish mumkin', null, null,
+      format('with d as (delete from auth.users where id = %L returning 1) select count(*) from d', gone), 1);
+    r := r || pg_temp.run_check('audit: o''chirilgan foydalanuvchi yozuvi jurnalda saqlanib qoladi', null, null,
+      format('select count(*) from public.audit_logs where actor_id = %L', gone), 1);
     r := r || pg_temp.run_check('tuzilma: anon''da public jadvallarga hech qanday huquq yo''q', null, null,
       $q$select count(*) from information_schema.role_table_grants
          where grantee = 'anon' and table_schema = 'public'$q$, 0);

@@ -47,8 +47,9 @@ qo'yib **Run** qiling:
 | --- | ---------------------------------------------------- | ------------------------------------------------------------ |
 | 1   | `supabase/migrations/20261204000000_init.sql`        | 0-bosqich (allaqachon bajarilgan bo'lsa — o'tkazib yuboring) |
 | 2   | `supabase/migrations/20261205000000_core_schema.sql` | 20 jadval, RLS, RPC                                          |
+| 2b  | `supabase/migrations/20261206000000_auth.sql`        | `Success` (kirish himoyasi, ro'yxatdan o'tish)               |
 | 3   | `supabase/seed/seed.sql` _(ixtiyoriy, faqat demo)_   | jadval: 1 / 1 / 2 / 20 / 12 / 12                             |
-| 4   | `supabase/tests/rls_test.sql`                        | `64 / 64 o'tdi · ✅ HAMMASI YASHIL`                          |
+| 4   | `supabase/tests/rls_test.sql`                        | `85 / 85 o'tdi · ✅ HAMMASI YASHIL`                          |
 
 Supabase CLI bilan (ixtiyoriy):
 
@@ -67,6 +68,21 @@ npm run dev          # http://localhost:3000
 Bosh sahifada **Tizim holati** kartasi: "Muhit sozlamalari" va "Supabase ulanishi" — ikkalasi
 yashil bo'lsa, 0-bosqich ishlayapti. JSON ko'rinishida: http://localhost:3000/api/health
 
+## Kirish va rollar
+
+Batafsil: [docs/adr/0002-auth.md](docs/adr/0002-auth.md).
+
+| Kim                                            | Qanday kiradi                      | Qayerga tushadi         |
+| ---------------------------------------------- | ---------------------------------- | ----------------------- |
+| O'quvchi                                       | login + **maktab kodi** + parol    | `/student`              |
+| O'qituvchi                                     | email **yoki** login + maktab kodi | `/teacher`              |
+| Admin                                          | email yoki login + kod             | `/admin`                |
+| Tashkilot egasi (ro'yxatdan o'tgan o'qituvchi) | email yoki login + kod             | `/teacher` (+ `/admin`) |
+
+- Yangi maktab: `/register` (o'qituvchi ro'yxatdan o'tadi va tashkilot egasi bo'ladi).
+- Demo (seed bilan): maktab kodi `demo-maktab`, login `demo.teacher` yoki `student01`, parol `Demo2026!`.
+- 5 ta noto'g'ri paroldan keyin hisob 15 daqiqaga bloklanadi; o'qituvchi parolni tiklasa blok yechiladi.
+
 ## Tekshiruvlar
 
 ```powershell
@@ -76,7 +92,8 @@ npm run test         # Vitest unit testlar
 npm run build        # production build
 npm run format       # Prettier bilan formatlash
 
-# E2E (bir marta brauzer o'rnatiladi)
+# E2E (bir marta brauzer o'rnatiladi). .env.local va bazadagi migratsiyalar kerak.
+# Testlar o'zi vaqtinchalik tashkilot/foydalanuvchilar yaratadi va oxirida o'chiradi.
 npx playwright install chromium
 npm run test:e2e
 ```

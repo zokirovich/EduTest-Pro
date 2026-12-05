@@ -5,11 +5,12 @@ import { cookies } from "next/headers";
 
 import { publicEnv } from "@/lib/env/public";
 
+import { hardenCookieOptions, SESSION_COOKIE_OPTIONS } from "./cookies";
 import type { Database } from "./database.types";
 
 /**
  * Server Components / Server Actions / Route Handlers uchun klient.
- * Foydalanuvchi sessiyasi (cookie) bilan ishlaydi — RLS to'liq amal qiladi.
+ * Foydalanuvchi sessiyasi (httpOnly cookie) bilan ishlaydi — RLS to'liq amal qiladi.
  */
 export async function createSupabaseServerClient() {
   const env = publicEnv();
@@ -19,6 +20,7 @@ export async function createSupabaseServerClient() {
     env.NEXT_PUBLIC_SUPABASE_URL,
     env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     {
+      cookieOptions: SESSION_COOKIE_OPTIONS,
       cookies: {
         getAll() {
           return cookieStore.getAll();
@@ -26,7 +28,7 @@ export async function createSupabaseServerClient() {
         setAll(cookiesToSet) {
           try {
             for (const { name, value, options } of cookiesToSet) {
-              cookieStore.set(name, value, options);
+              cookieStore.set(name, value, hardenCookieOptions(options));
             }
           } catch {
             // Server Component ichidan cookie yozib bo'lmaydi — sessiyani middleware yangilaydi.

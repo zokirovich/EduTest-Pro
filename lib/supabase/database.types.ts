@@ -104,15 +104,37 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
-        Relationships: [
-          {
-            foreignKeyName: "audit_logs_organization_id_fkey";
-            columns: ["organization_id"];
-            isOneToOne: false;
-            referencedRelation: "organizations";
-            referencedColumns: ["id"];
-          },
-        ];
+        Relationships: [];
+      };
+      auth_throttle: {
+        Row: {
+          id: string;
+          key: string;
+          failures: number;
+          window_started_at: string;
+          locked_until: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          key: string;
+          failures?: number;
+          window_started_at?: string;
+          locked_until?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          key?: string;
+          failures?: number;
+          window_started_at?: string;
+          locked_until?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
       };
       class_students: {
         Row: {
@@ -1074,9 +1096,35 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      auth_throttle_hit: {
+        Args: { p_key: string; p_max: number; p_window_seconds: number; p_lock_seconds: number };
+        Returns: string | null;
+      };
+      auth_throttle_reset: {
+        Args: { p_key: string };
+        Returns: undefined;
+      };
+      auth_throttle_status: {
+        Args: { p_keys: string[] };
+        Returns: string | null;
+      };
       grade_attempt: {
         Args: { p_attempt_id: string };
         Returns: Database["public"]["Tables"]["exam_results"]["Row"];
+      };
+      register_organization: {
+        Args: {
+          p_user_id: string;
+          p_org_name: string;
+          p_org_slug: string;
+          p_full_name: string;
+          p_login: string;
+        };
+        Returns: string;
+      };
+      resolve_login_email: {
+        Args: { p_org_slug: string; p_login: string };
+        Returns: string | null;
       };
     };
     Enums: {
