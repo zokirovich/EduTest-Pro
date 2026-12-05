@@ -1,0 +1,32 @@
+# bog'liqliklar
+node_modules/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# testlar
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# muhit — haqiqiy kalitlar hech qachon commit qilinmaydi
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Supabase CLI
+supabase/.branches/
+supabase/.temp/
+
+# OS / muharrir
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+npm-debug.log*
+.vercel

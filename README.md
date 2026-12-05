@@ -1,0 +1,138 @@
+# EduTest Pro
+
+Maktab va o'quv markazlari uchun online test imtihon platformasi.
+Stack: Next.js · TypeScript · Tailwind · shadcn/ui · Supabase · Vercel.
+
+- Arxitektura: [docs/architecture.md](docs/architecture.md)
+- Stek qarori: [docs/adr/0001-stack.md](docs/adr/0001-stack.md)
+- Modullar: [features/README.md](features/README.md)
+
+## Talablar
+
+- Windows 10/11, **PowerShell**
+- [Node.js 22 LTS](https://nodejs.org) (`node -v` → v20.18+ yoki v22)
+- [Git for Windows](https://git-scm.com/download/win)
+- Supabase loyihasi (bepul): https://supabase.com/dashboard
+- (ixtiyoriy) RLS testlari uchun Docker Desktop
+
+## O'rnatish (PowerShell)
+
+```powershell
+cd $HOME\Desktop\edutest-pro
+
+# 1. Git (Husky pre-commit hook uchun kerak)
+git init
+git branch -M main
+
+# 2. Bog'liqliklar
+npm install
+
+# 3. Muhit o'zgaruvchilari
+Copy-Item .env.example .env.local
+notepad .env.local
+# Supabase Dashboard -> Project Settings -> API dan:
+#   NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
+```
+
+> `.env.local` to'ldirilmasa server **ishga tushmaydi** va qaysi o'zgaruvchi yetishmayotganini aytadi.
+
+## Ma'lumotlar bazasi (migratsiya)
+
+**Variant A — Dashboard orqali (Docker'siz):** Supabase Dashboard → SQL Editor →
+`supabase\migrations\20261204000000_init.sql` mazmunini qo'yib, **Run**.
+
+**Variant B — Supabase CLI:**
+
+```powershell
+npx supabase login
+npx supabase link --project-ref <PROJECT_REF>
+npx supabase db push
+```
+
+RLS testlari (Docker kerak):
+
+```powershell
+npx supabase start
+npx supabase test db
+```
+
+## Ishga tushirish
+
+```powershell
+npm run dev          # http://localhost:3000
+```
+
+Bosh sahifada **Tizim holati** kartasi: "Muhit sozlamalari" va "Supabase ulanishi" — ikkalasi
+yashil bo'lsa, 0-bosqich ishlayapti. JSON ko'rinishida: http://localhost:3000/api/health
+
+## Tekshiruvlar
+
+```powershell
+npm run typecheck    # TypeScript (strict)
+npm run lint         # ESLint (0 ta ogohlantirish)
+npm run test         # Vitest unit testlar
+npm run build        # production build
+npm run format       # Prettier bilan formatlash
+
+# E2E (bir marta brauzer o'rnatiladi)
+npx playwright install chromium
+npm run test:e2e
+```
+
+Hammasi birdan: `npm run check`.
+
+## Loyiha tuzilmasi
+
+```
+app/                 sahifalar va API marshrutlari
+components/ui/       shadcn/ui komponentlari
+features/<modul>/    biznes modullari (components, server, actions, schemas)
+lib/
+  actions/           defineAction / withAuth — barcha mutatsiyalar uchun wrapper
+  auth/              sessiya va rollar
+  env/               muhit o'zgaruvchilari validatsiyasi (Zod)
+  rate-limit/        xotira / Upstash limiter
+  supabase/          server, brauzer, admin (service role) klientlari
+  crypto-random.ts   kriptografik tasodifiy (variant generatsiyasi uchun)
+  i18n.ts, time.ts   o'zbek matnlari, Asia/Tashkent vaqti
+messages/uz.ts       barcha UI matnlari
+supabase/
+  migrations/        SQL + RLS
+  tests/             pgTAP testlari
+docs/                arxitektura va ADR
+e2e/                 Playwright testlari
+```
+
+## Server Action yozish
+
+```ts
+"use server";
+import { z } from "zod";
+
+import { ActionError, defineAction } from "@/lib/actions/define-action";
+
+export const renameClass = defineAction({
+  name: "class.rename",
+  roles: ["admin", "teacher"],
+  input: z.object({ id: z.uuid(), name: z.string().trim().min(1).max(100) }),
+  rateLimit: { limit: 30, windowMs: 60_000 },
+  handler: async ({ input, user }) => {
+    // biznes qoida: masalan, o'qituvchi faqat o'z sinfini o'zgartiradi
+    // if (!owns) throw new ActionError("FORBIDDEN");
+    return { id: input.id };
+  },
+  audit: { entityType: "class", entityId: (_input, out) => out.id },
+});
+```
+
+> **Tartib muhim:** `handler`ni `audit`dan oldin yozing. Aks holda TypeScript `out`
+> tipini aniqlay olmaydi (`'out' is of type 'unknown'`).
+
+Natija: `{ ok: true, data }` yoki `{ ok: false, error: { code, message, fieldErrors? } }`.
+
+## Deploy (Vercel)
+
+1. Repozitoriyni GitHub'ga yuklang, Vercel'da **Import Project**.
+2. Environment Variables: `.env.example` dagi barcha o'zgaruvchilar (`SUPABASE_SERVICE_ROLE_KEY`
+   faqat **Production/Preview** server muhitida, hech qachon `NEXT_PUBLIC_` bilan emas).
+3. Deploy.
