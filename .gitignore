@@ -12,6 +12,11 @@ coverage/
 playwright-report/
 test-results/
 blob-report/
+# test loglari (masalan `| tee e2e-log.txt`). Diqqat: Tailwind v4 loyihadagi gitignore
+# qilinmagan BARCHA matn fayllarni class qidirish uchun kuzatadi — log yozilayotganda dev
+# server har soniyada CSS'ni qayta yig'ib, sahifani yangilab yuborardi va E2E buzilardi.
+e2e-log.txt
+*.log
 
 # muhit — haqiqiy kalitlar hech qachon commit qilinmaydi
 .env

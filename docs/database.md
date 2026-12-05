@@ -179,11 +179,29 @@ classes, question_banks, questions, exams.
 | ---------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `public.grade_attempt(attempt_id)` | faqat `service_role` | Javoblarni kalit bilan solishtiradi, ballni snapshot'dagi qiymatdan oladi, `exam_results` yozadi. **Idempotent** (qayta chaqiruv mavjud natijani qaytaradi), `FOR UPDATE` qulf bilan. Tugamagan urinishni baholamaydi; muddati o'tganini `expired` deb baholaydi |
 
+## Dashboard funksiyalari (3-bosqich)
+
+| Funksiya                     | Xavfsizlik                             | Vazifasi                                                                                                                                                                                                                      |
+| ---------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `public.dashboard_teacher()` | **SECURITY INVOKER** — RLS amal qiladi | Kartalar (o'quvchilar, sinflar, banklar, imtihonlar, faol/yakunlangan, o'rtacha ball) va grafik ma'lumotlari (imtihonlar/sinflar bo'yicha o'rtacha, top-5 o'quvchi, dinamika). O'qituvchi — o'ziniki, admin/owner — tashkilot |
+| `public.dashboard_student()` | **SECURITY INVOKER**                   | Profil, sinf, mavjud imtihonlar (`canStart` — faqat faol oynada va urinish qolgan bo'lsa), tarix                                                                                                                              |
+
+### Natija ko'rinishi qoidasi (`exams.show_results`) — bazada majburiy
+
+| Qiymat         | O'quvchi o'z natijasini ko'radimi?       |
+| -------------- | ---------------------------------------- |
+| `after_submit` | Ha, baholangandan keyin                  |
+| `after_end`    | Faqat imtihon oynasi (`end_at`) tugagach |
+| `never`        | Yo'q (o'qituvchi ko'radi)                |
+
+Qoida `exam_results` va `student_answers` RLS'ida (`private.can_see_own_result`) amal qiladi.
+`exam_attempts.score/max_score` ustunlari mijozga umuman berilmaydi (ustun darajasidagi GRANT).
+
 ## Tekshirish
 
 ```text
 Supabase Dashboard → SQL Editor → supabase/tests/rls_test.sql → Run
 ```
 
-Natija jadvalining birinchi qatori: `64 / 64 o'tdi · ✅ HAMMASI YASHIL`. Test ma'lumotlari oxirida
+Natija jadvalining birinchi qatori: `109 / 109 o'tdi · ✅ HAMMASI YASHIL`. Test ma'lumotlari oxirida
 avtomatik bekor qilinadi (rollback) — bazada iz qolmaydi.

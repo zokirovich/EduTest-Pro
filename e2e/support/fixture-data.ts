@@ -22,6 +22,10 @@ export type E2EState = {
   student: E2EUser;
   freshStudent: E2EUser;
   lockedStudent: E2EUser;
+  /** 3-bosqich: dashboard uchun haqiqiy ma'lumot */
+  activeExamId: string;
+  completedExamId: string;
+  completedExamTitle: string;
 };
 
 export const STATE_FILE = join(process.cwd(), "test-results", "e2e-state.json");

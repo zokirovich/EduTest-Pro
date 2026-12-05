@@ -43,13 +43,14 @@ Batafsil: [docs/database.md](docs/database.md) (ER diagramma, jadvallar, RLS mod
 Supabase Dashboard → **SQL Editor** → **New query** da quyidagi fayllarni **tartib bilan** bittadan
 qo'yib **Run** qiling:
 
-| #   | Fayl                                                 | Natija                                                       |
-| --- | ---------------------------------------------------- | ------------------------------------------------------------ |
-| 1   | `supabase/migrations/20261204000000_init.sql`        | 0-bosqich (allaqachon bajarilgan bo'lsa — o'tkazib yuboring) |
-| 2   | `supabase/migrations/20261205000000_core_schema.sql` | 20 jadval, RLS, RPC                                          |
-| 2b  | `supabase/migrations/20261206000000_auth.sql`        | `Success` (kirish himoyasi, ro'yxatdan o'tish)               |
-| 3   | `supabase/seed/seed.sql` _(ixtiyoriy, faqat demo)_   | jadval: 1 / 1 / 2 / 20 / 12 / 12                             |
-| 4   | `supabase/tests/rls_test.sql`                        | `85 / 85 o'tdi · ✅ HAMMASI YASHIL`                          |
+| #   | Fayl                                                 | Natija                                                        |
+| --- | ---------------------------------------------------- | ------------------------------------------------------------- |
+| 1   | `supabase/migrations/20261204000000_init.sql`        | 0-bosqich (allaqachon bajarilgan bo'lsa — o'tkazib yuboring)  |
+| 2   | `supabase/migrations/20261205000000_core_schema.sql` | 20 jadval, RLS, RPC                                           |
+| 2b  | `supabase/migrations/20261206000000_auth.sql`        | `Success` (kirish himoyasi, ro'yxatdan o'tish)                |
+| 2c  | `supabase/migrations/20261207000000_dashboards.sql`  | `Success` (dashboard funksiyalari, natija ko'rinishi qoidasi) |
+| 3   | `supabase/seed/seed.sql` _(ixtiyoriy, faqat demo)_   | jadval: 1 / 1 / 2 / 20 / 12 / 12                              |
+| 4   | `supabase/tests/rls_test.sql`                        | `109 / 109 o'tdi · ✅ HAMMASI YASHIL`                         |
 
 Supabase CLI bilan (ixtiyoriy):
 
@@ -82,6 +83,14 @@ Batafsil: [docs/adr/0002-auth.md](docs/adr/0002-auth.md).
 - Yangi maktab: `/register` (o'qituvchi ro'yxatdan o'tadi va tashkilot egasi bo'ladi).
 - Demo (seed bilan): maktab kodi `demo-maktab`, login `demo.teacher` yoki `student01`, parol `Demo2026!`.
 - 5 ta noto'g'ri paroldan keyin hisob 15 daqiqaga bloklanadi; o'qituvchi parolni tiklasa blok yechiladi.
+
+## Dizayn tizimi
+
+- Rang tokenlari: `app/globals.css` (Primary Navy, Secondary Sky, Green, Orange, Red; light va dark).
+- WCAG AA kontrast tekshiruvi: `npm run check:contrast`.
+- Mavzu: yuqori paneldagi tugma (yorug' → qorong'i → tizim), tanlov cookie'da saqlanadi.
+- Komponentlar: `components/ui/*` (button, card, badge, table, skeleton, alert, input), `components/stat-card.tsx`,
+  `components/empty-state.tsx`, `components/layout/sidebar-nav.tsx` (desktop sidebar + mobil drawer).
 
 ## Tekshiruvlar
 

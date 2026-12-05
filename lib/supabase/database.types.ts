@@ -1108,6 +1108,14 @@ export type Database = {
         Args: { p_keys: string[] };
         Returns: string | null;
       };
+      dashboard_student: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      dashboard_teacher: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       grade_attempt: {
         Args: { p_attempt_id: string };
         Returns: Database["public"]["Tables"]["exam_results"]["Row"];

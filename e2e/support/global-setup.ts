@@ -106,6 +106,132 @@ export default async function globalSetup() {
     );
   if (csErr) throw new Error(`E2E class_students: ${csErr.message}`);
 
+  // --- Dashboard uchun: bank, 2 savol, yakunlangan va faol imtihon, 2 ta baholangan natija ---
+  const { data: bank, error: bErr } = await admin
+    .from("question_banks")
+    .insert({ organization_id: org.id, owner_id: teacher.id, title: "E2E bank" })
+    .select("id")
+    .single();
+  if (bErr || !bank) throw new Error(`E2E bank: ${bErr?.message}`);
+
+  type Q = {
+    id: string;
+    options: { id: string; position: number; text: string }[];
+    correct: string;
+  };
+  const questions: Q[] = [];
+  for (const [text, opts, correctIdx] of [
+    ["2 + 2 = ?", ["4", "5"], 0],
+    ["HTML nima?", ["Belgilash tili", "Ma'lumotlar bazasi"], 0],
+  ] as const) {
+    const { data: q, error: qErr } = await admin
+      .from("questions")
+      .insert({ bank_id: bank.id, text, points: 1 })
+      .select("id")
+      .single();
+    if (qErr || !q) throw new Error(`E2E question: ${qErr?.message}`);
+    const { data: os, error: oErr } = await admin
+      .from("question_options")
+      .insert(opts.map((t, i) => ({ question_id: q.id, position: i + 1, text: t })))
+      .select("id, position, text");
+    if (oErr || !os) throw new Error(`E2E options: ${oErr?.message}`);
+    const sorted = [...os].sort((a, b) => a.position - b.position);
+    const correct = sorted[correctIdx]!.id;
+    const { error: kErr } = await admin
+      .from("question_answer_keys")
+      .insert({ question_id: q.id, correct_option_id: correct });
+    if (kErr) throw new Error(`E2E key: ${kErr.message}`);
+    questions.push({ id: q.id, options: sorted, correct });
+  }
+
+  const day = 24 * 60 * 60 * 1000;
+  const now = Date.now();
+  const completedExamTitle = "E2E yakunlangan imtihon";
+  const { data: exams, error: eErr } = await admin
+    .from("exams")
+    .insert([
+      {
+        organization_id: org.id,
+        bank_id: bank.id,
+        created_by: teacher.id,
+        title: completedExamTitle,
+        status: "completed",
+        duration_minutes: 30,
+        question_count: 2,
+        start_at: new Date(now - 2 * day).toISOString(),
+        end_at: new Date(now - day).toISOString(),
+      },
+      {
+        organization_id: org.id,
+        bank_id: bank.id,
+        created_by: teacher.id,
+        title: "E2E faol imtihon",
+        status: "active",
+        duration_minutes: 30,
+        question_count: 2,
+        start_at: new Date(now - 60 * 60 * 1000).toISOString(),
+        end_at: new Date(now + day).toISOString(),
+      },
+    ])
+    .select("id, status");
+  if (eErr || !exams) throw new Error(`E2E exams: ${eErr?.message}`);
+  const completedExamId = exams.find((e) => e.status === "completed")!.id;
+  const activeExamId = exams.find((e) => e.status === "active")!.id;
+
+  const { error: aErr } = await admin.from("exam_assignments").insert([
+    { exam_id: completedExamId, class_id: cls.id },
+    { exam_id: activeExamId, class_id: cls.id },
+  ]);
+  if (aErr) throw new Error(`E2E assignments: ${aErr.message}`);
+
+  // student: 1/2 to'g'ri (50%), lockedStudent: 2/2 (100%) → o'rtacha 75%
+  for (const [who, correctFlags] of [
+    [student, [true, false]],
+    [lockedStudent, [true, true]],
+  ] as const) {
+    const { data: att, error: tErr } = await admin
+      .from("exam_attempts")
+      .insert({
+        organization_id: org.id,
+        exam_id: completedExamId,
+        student_id: who.id,
+        deadline_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+      })
+      .select("id")
+      .single();
+    if (tErr || !att) throw new Error(`E2E attempt: ${tErr?.message}`);
+
+    for (const [i, q] of questions.entries()) {
+      const { data: aq, error: aqErr } = await admin
+        .from("attempt_questions")
+        .insert({
+          attempt_id: att.id,
+          question_id: q.id,
+          position: i + 1,
+          points: 1,
+          snapshot: { text: `Savol ${i + 1}`, type: "mcq", points: 1, options: q.options },
+        })
+        .select("id")
+        .single();
+      if (aqErr || !aq) throw new Error(`E2E attempt_question: ${aqErr?.message}`);
+      const wrong = q.options.find((o) => o.id !== q.correct)!.id;
+      const { error: saErr } = await admin.from("student_answers").insert({
+        attempt_id: att.id,
+        attempt_question_id: aq.id,
+        selected_option_id: correctFlags[i] ? q.correct : wrong,
+      });
+      if (saErr) throw new Error(`E2E answer: ${saErr.message}`);
+    }
+
+    const { error: sErr } = await admin
+      .from("exam_attempts")
+      .update({ status: "submitted", submitted_at: new Date().toISOString() })
+      .eq("id", att.id);
+    if (sErr) throw new Error(`E2E submit: ${sErr.message}`);
+    const { error: gErr } = await admin.rpc("grade_attempt", { p_attempt_id: att.id });
+    if (gErr) throw new Error(`E2E grade: ${gErr.message}`);
+  }
+
   // Oldingi ishga tushishlardan qolgan IP hisoblagichlari testga xalaqit bermasin.
   await admin.from("auth_throttle").delete().in("key", LOCAL_IP_KEYS);
 
@@ -117,6 +243,9 @@ export default async function globalSetup() {
     student,
     freshStudent,
     lockedStudent,
+    activeExamId,
+    completedExamId,
+    completedExamTitle,
   };
   saveState(state);
 }

@@ -116,6 +116,7 @@ test("o'qituvchi bloklangan o'quvchi parolini tiklaydi, o'quvchi vaqtinchalik pa
   await login(page, s.teacher.email, s.teacher.password);
   await expect(page).toHaveURL(/\/teacher$/);
 
+  await page.goto("/teacher/students");
   page.once("dialog", (d) => d.accept());
   const row = page.getByRole("row", { name: new RegExp(s.lockedStudent.login) });
   await row.getByRole("button", { name: "Parolni tiklash" }).click();

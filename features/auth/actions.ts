@@ -99,7 +99,7 @@ const login = defineAction({
         p_org_slug: parsed.orgSlug,
         p_login: parsed.login,
       });
-      if (error) throw new Error(`resolve_login_email: ${error.code}`);
+      if (error) throw new Error(`resolve_login_email: ${error.code || error.message}`);
       email = data ?? syntheticEmail(parsed.login, parsed.orgSlug);
     }
 
@@ -217,7 +217,7 @@ const register = defineAction({
       if (exists) {
         throw new ActionError("VALIDATION", m.errors.emailTaken, { email: [m.errors.emailTaken] });
       }
-      throw new Error(`createUser: ${createError?.code ?? "unknown"}`);
+      throw new Error(`createUser: ${createError?.code || createError?.message || "unknown"}`);
     }
     const userId = created.user.id;
 
@@ -236,7 +236,7 @@ const register = defineAction({
           orgSlug: [m.errors.orgSlugTaken],
         });
       }
-      throw new Error(`register_organization: ${regError?.code ?? "unknown"}`);
+      throw new Error(`register_organization: ${regError?.code || regError?.message || "unknown"}`);
     }
 
     // 3. Darhol tizimga kiritish
@@ -332,7 +332,7 @@ const changePassword = defineAction({
       .from("profiles")
       .update({ must_change_password: false })
       .eq("id", user.id);
-    if (flagError) throw new Error(`profiles update: ${flagError.code}`);
+    if (flagError) throw new Error(`profiles update: ${flagError.code || flagError.message}`);
 
     await clearFailures(idKey);
     return { redirectTo: ROLE_HOME[user.role] };

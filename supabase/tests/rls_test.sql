@@ -323,12 +323,12 @@ begin
              'grade_attempt', 'auth_throttle_status', 'auth_throttle_hit', 'auth_throttle_reset',
              'resolve_login_email', 'register_organization'])))
            and not coalesce(p.proconfig @> array['search_path=""'], false)$q$, 0);
-    r := r || pg_temp.run_check('tuzilma: loyihaning barcha SECURITY DEFINER funksiyalari topildi (21)', null, null,
+    r := r || pg_temp.run_check('tuzilma: loyihaning barcha SECURITY DEFINER funksiyalari topildi (23)', null, null,
       $q$select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
          where p.prosecdef
            and (n.nspname = 'private' or (n.nspname = 'public' and p.proname = any (array[
              'grade_attempt', 'auth_throttle_status', 'auth_throttle_hit', 'auth_throttle_reset',
-             'resolve_login_email', 'register_organization'])))$q$, 21);
+             'resolve_login_email', 'register_organization'])))$q$, 23);
 
     ------------------------------------------------------------------
     -- 8. Autentifikatsiya yordamchilari (2-bosqich)
@@ -389,6 +389,70 @@ begin
     r := r || pg_temp.run_check('tuzilma: anon''da public jadvallarga hech qanday huquq yo''q', null, null,
       $q$select count(*) from information_schema.role_table_grants
          where grantee = 'anon' and table_schema = 'public'$q$, 0);
+
+    ------------------------------------------------------------------
+    -- 9. Dashboardlar (3-bosqich) — RLS ostida
+    ------------------------------------------------------------------
+    r := r || pg_temp.run_check('dashboard: anon chaqira olmaydi', 'anon', null,
+      'select public.dashboard_teacher()', -1);
+    r := r || pg_temp.run_check('dashboard(t1): o''quvchilar soni (o''z sinfi) = 2', 'authenticated', t1,
+      $q$select (public.dashboard_teacher() -> 'stats' ->> 'students')::int$q$, 2);
+    r := r || pg_temp.run_check('dashboard(t1): sinflar = 1, banklar = 1', 'authenticated', t1,
+      $q$select ((d -> 'stats' ->> 'classes')::int * 10 + (d -> 'stats' ->> 'banks')::int)
+         from (select public.dashboard_teacher() d) x$q$, 11);
+    r := r || pg_temp.run_check('dashboard(t1): imtihonlar = 2 (qoralama ham), faol = 1', 'authenticated', t1,
+      $q$select ((d -> 'stats' ->> 'exams')::int * 10 + (d -> 'stats' ->> 'activeExams')::int)
+         from (select public.dashboard_teacher() d) x$q$, 21);
+    r := r || pg_temp.run_check('dashboard(t1): o''rtacha ball = 50 (100% va 0%)', 'authenticated', t1,
+      $q$select (public.dashboard_teacher() -> 'stats' ->> 'averagePercent')::numeric::int$q$, 50);
+    r := r || pg_temp.run_check('dashboard(t1): sinf va top o''quvchi grafiklari to''ldirilgan', 'authenticated', t1,
+      $q$select jsonb_array_length(d -> 'classAverages') + jsonb_array_length(d -> 'topStudents')
+         from (select public.dashboard_teacher() d) x$q$, 2);
+    r := r || pg_temp.run_check('dashboard(t2): boshqa o''qituvchi natijalarini ko''rmaydi', 'authenticated', t2,
+      $q$select coalesce((public.dashboard_teacher() -> 'stats' ->> 'results')::int, 0)$q$, 0);
+    r := r || pg_temp.run_check('dashboard(tB): boshqa tashkilot imtihonlari 0', 'authenticated', tB,
+      $q$select (public.dashboard_teacher() -> 'stats' ->> 'exams')::int$q$, 0);
+    r := r || pg_temp.run_check('dashboard(admin): tashkilotdagi barcha imtihonlar (3)', 'authenticated', adminA,
+      $q$select (public.dashboard_teacher() -> 'stats' ->> 'exams')::int$q$, 3);
+    r := r || pg_temp.run_check('dashboard(s1): o''z profili', 'authenticated', s1,
+      $q$select count(*) from (select public.dashboard_student() d) x where d -> 'profile' ->> 'login' = 'student.1'$q$, 1);
+    r := r || pg_temp.run_check('dashboard(s1): urinishlar tugagan — "Boshlash" yo''q', 'authenticated', s1,
+      $q$select count(*) from jsonb_array_elements((select public.dashboard_student()) -> 'exams') e
+         where (e ->> 'canStart')::boolean$q$, 0);
+    r := r || pg_temp.run_check('dashboard(s2): ochiq urinish — "Davom etish" mumkin', 'authenticated', s2,
+      $q$select count(*) from jsonb_array_elements((select public.dashboard_student()) -> 'exams') e
+         where (e ->> 'canStart')::boolean and (e ->> 'hasOpenAttempt')::boolean$q$, 1);
+    r := r || pg_temp.run_check('dashboard(s1): tarixda 2 ta natija (ball bilan)', 'authenticated', s1,
+      $q$select count(*) from jsonb_array_elements((select public.dashboard_student()) -> 'history') h
+         where h ->> 'percent' is not null$q$, 2);
+    r := r || pg_temp.run_check('dashboard(s2): boshqa o''quvchi tarixi ko''rinmaydi', 'authenticated', s2,
+      $q$select jsonb_array_length((select public.dashboard_student()) -> 'history')$q$, 0);
+
+    ------------------------------------------------------------------
+    -- 10. show_results qoidasi bazada
+    ------------------------------------------------------------------
+    r := r || pg_temp.run_check('natija: student urinish ballini (score) o''qiy olmaydi', 'authenticated', s1,
+      'select count(score) from public.exam_attempts', -1);
+    r := r || pg_temp.run_check('(tayyorlov) imtihon natijasi "hech qachon" ko''rsatilmaydi', null, null,
+      format($q$with u as (update public.exams set show_results = 'never' where id = %L returning 1) select count(*) from u$q$, e1), 1);
+    r := r || pg_temp.run_check('natija: "never" — student natijani ko''rmaydi', 'authenticated', s1,
+      'select count(*) from public.exam_results', 0);
+    r := r || pg_temp.run_check('natija: "never" — student to''g''ri/noto''g''ri javobni ko''rmaydi', 'authenticated', s1,
+      format('select count(*) from public.student_answers where attempt_id = %L', a1), 0);
+    r := r || pg_temp.run_check('natija: "never" — dashboard tarixida ball yo''q', 'authenticated', s1,
+      $q$select count(*) from jsonb_array_elements((select public.dashboard_student()) -> 'history') h
+         where h ->> 'percent' is not null$q$, 0);
+    r := r || pg_temp.run_check('natija: "never" — o''qituvchi baribir ko''radi', 'authenticated', t1,
+      'select count(*) from public.exam_results', 2);
+    r := r || pg_temp.run_check('(tayyorlov) "oyna tugagach", oyna hali ochiq', null, null,
+      format($q$with u as (update public.exams set show_results = 'after_end' where id = %L returning 1) select count(*) from u$q$, e1), 1);
+    r := r || pg_temp.run_check('natija: "after_end" oyna ochiq — ko''rinmaydi', 'authenticated', s1,
+      'select count(*) from public.exam_results', 0);
+    r := r || pg_temp.run_check('(tayyorlov) oyna yopildi', null, null,
+      format($q$with u as (update public.exams set start_at = now() - interval '2 days', end_at = now() - interval '1 day'
+         where id = %L returning 1) select count(*) from u$q$, e1), 1);
+    r := r || pg_temp.run_check('natija: "after_end" oyna yopilgach — ko''rinadi', 'authenticated', s1,
+      'select count(*) from public.exam_results', 2);
 
     raise exception using errcode = 'P0001', message = 'ROLLBACK_FIXTURES';
   exception

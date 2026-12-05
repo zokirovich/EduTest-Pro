@@ -9,6 +9,10 @@ export default async function globalTeardown() {
   const admin = adminClient();
   const users = [state.teacher, state.student, state.freshStudent, state.lockedStudent];
 
+  // Avval imtihonlar (urinish/natijalar CASCADE) va banklar — ular profillarga RESTRICT bilan bog'langan.
+  await admin.from("exams").delete().eq("organization_id", state.orgId);
+  await admin.from("question_banks").delete().eq("organization_id", state.orgId);
+
   // auth.users o'chirilsa profiles, a'zolik va sinf a'zoligi CASCADE bilan o'chadi.
   for (const u of users) {
     const { error } = await admin.auth.admin.deleteUser(u.id);

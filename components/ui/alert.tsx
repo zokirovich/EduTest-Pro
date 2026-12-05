@@ -7,8 +7,9 @@ const alertVariants = cva("relative w-full rounded-lg border px-4 py-3 text-sm",
   variants: {
     variant: {
       default: "bg-card text-card-foreground",
-      destructive: "border-destructive/40 bg-destructive/5 text-destructive",
-      success: "border-success/40 bg-success/5 text-foreground",
+      destructive: "border-destructive/30 bg-destructive-soft text-destructive",
+      success: "border-success/30 bg-success-soft text-foreground",
+      warning: "border-warning/30 bg-warning-soft text-foreground",
       info: "border-primary/30 bg-accent text-accent-foreground",
     },
   },

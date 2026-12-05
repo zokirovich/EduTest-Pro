@@ -1,46 +1,109 @@
 @import "tailwindcss";
 
+/* Dark mode: <html class="dark"> (foydalanuvchi tanlovi yoki tizim sozlamasi). */
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * EduTest Pro dizayn tokenlari.
+ * Primary — Navy Blue, Secondary — Sky Blue, fon — White/Light Gray,
+ * Accent/Success — Green, Warning — Orange, Danger — Red.
+ * Kontrast (WCAG AA) tekshiruvi: node scripts/check-contrast.mjs
+ */
 :root {
-  --radius: 0.625rem;
-  --background: oklch(0.985 0.003 247);
-  --foreground: oklch(0.21 0.03 265);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.21 0.03 265);
-  --primary: oklch(0.49 0.2 264);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.96 0.01 255);
-  --secondary-foreground: oklch(0.21 0.03 265);
-  --muted: oklch(0.96 0.01 255);
-  --muted-foreground: oklch(0.55 0.03 257);
-  --accent: oklch(0.95 0.02 264);
-  --accent-foreground: oklch(0.21 0.03 265);
-  --destructive: oklch(0.58 0.22 27);
-  --success: oklch(0.6 0.15 155);
-  --border: oklch(0.92 0.01 255);
-  --input: oklch(0.92 0.01 255);
-  --ring: oklch(0.49 0.2 264);
+  color-scheme: light;
+  --radius: 0.75rem;
+
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+
+  --primary: #1e3a8a;
+  --primary-foreground: #ffffff;
+  --primary-hover: #1e40af;
+
+  --secondary: #e0f2fe;
+  --secondary-foreground: #075985;
+  --sky: #0ea5e9;
+
+  --muted: #f1f5f9;
+  --muted-foreground: #475569;
+  --accent: #e0f2fe;
+  --accent-foreground: #0c4a6e;
+
+  --success: #15803d;
+  --success-soft: #dcfce7;
+  --warning: #c2410c;
+  --warning-soft: #ffedd5;
+  --destructive: #b91c1c;
+  --destructive-soft: #fee2e2;
+  --destructive-solid: #b91c1c;
+  --destructive-foreground: #ffffff;
+
+  --border: #e2e8f0;
+  --input: #64748b;
+  --ring: #2563eb;
+
+  --sidebar: #172554;
+  --sidebar-foreground: #f8fafc;
+  --sidebar-muted: #bfdbfe;
+  --sidebar-active: #1e40af;
+  --sidebar-active-foreground: #ffffff;
+  --sidebar-border: #1e3a8a;
+
+  --chart-1: #1e3a8a;
+  --chart-2: #0284c7;
+  --chart-3: #15803d;
+  --chart-4: #c2410c;
+  --chart-5: #b91c1c;
 }
 
 .dark {
-  --background: oklch(0.17 0.02 265);
-  --foreground: oklch(0.97 0.005 255);
-  --card: oklch(0.21 0.025 265);
-  --card-foreground: oklch(0.97 0.005 255);
-  --primary: oklch(0.65 0.18 264);
-  --primary-foreground: oklch(0.17 0.02 265);
-  --secondary: oklch(0.27 0.03 265);
-  --secondary-foreground: oklch(0.97 0.005 255);
-  --muted: oklch(0.27 0.03 265);
-  --muted-foreground: oklch(0.7 0.02 257);
-  --accent: oklch(0.3 0.04 264);
-  --accent-foreground: oklch(0.97 0.005 255);
-  --destructive: oklch(0.65 0.2 25);
-  --success: oklch(0.7 0.15 155);
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.65 0.18 264);
+  color-scheme: dark;
+
+  --background: #0b1220;
+  --foreground: #e2e8f0;
+  --card: #111a2e;
+  --card-foreground: #e2e8f0;
+
+  --primary: #60a5fa;
+  --primary-foreground: #0b1220;
+  --primary-hover: #93c5fd;
+
+  --secondary: #0c4a6e;
+  --secondary-foreground: #e0f2fe;
+  --sky: #38bdf8;
+
+  --muted: #1e293b;
+  --muted-foreground: #a3b2c7;
+  --accent: #172554;
+  --accent-foreground: #bfdbfe;
+
+  --success: #4ade80;
+  --success-soft: #052e16;
+  --warning: #fb923c;
+  --warning-soft: #431407;
+  --destructive: #f87171;
+  --destructive-soft: #450a0a;
+  --destructive-solid: #dc2626;
+  --destructive-foreground: #ffffff;
+
+  --border: #1e293b;
+  --input: #64748b;
+  --ring: #60a5fa;
+
+  --sidebar: #0a1530;
+  --sidebar-foreground: #e2e8f0;
+  --sidebar-muted: #9fb3d1;
+  --sidebar-active: #1e3a8a;
+  --sidebar-active-foreground: #ffffff;
+  --sidebar-border: #172554;
+
+  --chart-1: #60a5fa;
+  --chart-2: #38bdf8;
+  --chart-3: #4ade80;
+  --chart-4: #fb923c;
+  --chart-5: #f87171;
 }
 
 @theme inline {
@@ -49,30 +112,79 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
+  --color-sky: var(--sky);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
   --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-destructive: var(--destructive);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-solid: var(--destructive-solid);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-active-foreground: var(--sidebar-active-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --animate-fade-in: fade-in 200ms ease-out;
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
   body {
     @apply bg-background text-foreground antialiased;
+    transition:
+      background-color 200ms ease,
+      color 200ms ease;
+  }
+  :focus-visible {
+    @apply outline-ring outline-2 outline-offset-2;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }

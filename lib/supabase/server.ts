@@ -7,6 +7,7 @@ import { publicEnv } from "@/lib/env/public";
 
 import { hardenCookieOptions, SESSION_COOKIE_OPTIONS } from "./cookies";
 import type { Database } from "./database.types";
+import { supabaseFetch } from "./fetch-retry";
 
 /**
  * Server Components / Server Actions / Route Handlers uchun klient.
@@ -21,6 +22,7 @@ export async function createSupabaseServerClient() {
     env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     {
       cookieOptions: SESSION_COOKIE_OPTIONS,
+      global: { fetch: supabaseFetch },
       cookies: {
         getAll() {
           return cookieStore.getAll();
