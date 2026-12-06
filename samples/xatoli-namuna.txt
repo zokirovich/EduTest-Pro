@@ -1,0 +1,58 @@
+Xatoli namuna: import oynasi xatolarni alohida ko'rsatishini tekshirish uchun
+
+1. Toshkent qaysi davlatning poytaxti?
+A) Qozog'iston
+B) O'zbekiston
+C) Tojikiston
+To'g'ri javob: B
+
+2. To'g'ri javobi ko'rsatilmagan savol?
+A) birinchi
+B) ikkinchi
+C) uchinchi
+
+3. Faqat bitta varianti bor savol?
+A) yolg'iz variant
+Javob: A
+
+4. Javob harfi variantlar orasida yo'q?
+A) bir
+B) ikki
+C) uch
+Javob: E
+
+5. Toshkent  qaysi davlatning POYTAXTI?
+A) Qirg'iziston
+B) O'zbekiston
+To'g'ri javob: B
+
+6. Ikkita to'g'ri javob belgilangan?
+*A) birinchi
+*B) ikkinchi
+C) uchinchi
+
+7. Variant harfi tushib qolgan (B yo'q)?
+A) bir
+C) uch
+D) to'rt
+Javob: A
+
+8. Belgi va javob qatori mos emas?
+*A) bir
+B) ikki
+Javob: B
+
+10. Raqami tushib qolgan savol (9 yo'q)?
+A) ha
+B) yo'q
+Javob: A
+Qiyinlik: juda qiyin
+
+11. Suv 100°C da qaynaydi (normal bosimda).
+Javob: To'g'ri
+
+12. Bir nechta javob yozilgan?
+A) 2
+B) 4
+C) 6
+Javob: A, C

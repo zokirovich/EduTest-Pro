@@ -533,6 +533,10 @@ export type Database = {
           question_id: string | null;
           created_at: string;
           updated_at: string;
+          severity: string;
+          issues: Json;
+          source: string | null;
+          text_hash: string | null;
         };
         Insert: {
           id?: string;
@@ -544,6 +548,10 @@ export type Database = {
           question_id?: string | null;
           created_at?: string;
           updated_at?: string;
+          severity?: string;
+          issues?: Json;
+          source?: string | null;
+          text_hash?: string | null;
         };
         Update: {
           id?: string;
@@ -555,6 +563,10 @@ export type Database = {
           question_id?: string | null;
           created_at?: string;
           updated_at?: string;
+          severity?: string;
+          issues?: Json;
+          source?: string | null;
+          text_hash?: string | null;
         };
         Relationships: [
           {
@@ -590,6 +602,12 @@ export type Database = {
           finished_at: string | null;
           created_at: string;
           updated_at: string;
+          phase: string;
+          file_kind: string | null;
+          file_size: number | null;
+          defaults: Json;
+          meta: Json;
+          ocr_progress: number | null;
         };
         Insert: {
           id?: string;
@@ -607,6 +625,12 @@ export type Database = {
           finished_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          phase?: string;
+          file_kind?: string | null;
+          file_size?: number | null;
+          defaults?: Json;
+          meta?: Json;
+          ocr_progress?: number | null;
         };
         Update: {
           id?: string;
@@ -624,6 +648,12 @@ export type Database = {
           finished_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          phase?: string;
+          file_kind?: string | null;
+          file_size?: number | null;
+          defaults?: Json;
+          meta?: Json;
+          ocr_progress?: number | null;
         };
         Relationships: [
           {
@@ -976,6 +1006,8 @@ export type Database = {
           created_at: string;
           updated_at: string;
           deleted_at: string | null;
+          subject: string | null;
+          text_hash: string;
         };
         Insert: {
           id?: string;
@@ -989,6 +1021,8 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           deleted_at?: string | null;
+          subject?: string | null;
+          text_hash?: string;
         };
         Update: {
           id?: string;
@@ -1002,6 +1036,8 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           deleted_at?: string | null;
+          subject?: string | null;
+          text_hash?: string;
         };
         Relationships: [
           {
@@ -1165,6 +1201,14 @@ export type Database = {
         Args: { p_keys: string[] };
         Returns: string | null;
       };
+      bulk_update_questions: {
+        Args: { p_bank: string; p_ids: string[]; p_action: string; p_value?: string };
+        Returns: number;
+      };
+      commit_import_job: {
+        Args: { p_job: string };
+        Returns: Json;
+      };
       create_students: {
         Args: { p_actor: string; p_org: string; p_rows: Json };
         Returns: number;
@@ -1177,12 +1221,32 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: Json;
       };
+      ensure_subject: {
+        Args: { p_org: string; p_name: string };
+        Returns: string;
+      };
       grade_attempt: {
         Args: { p_attempt_id: string };
         Returns: Database["public"]["Tables"]["exam_results"]["Row"];
       };
+      list_banks: {
+        Args: { p_search?: string; p_limit?: number; p_offset?: number };
+        Returns: Json;
+      };
       list_classes: {
         Args: { p_search?: string; p_limit?: number; p_offset?: number };
+        Returns: Json;
+      };
+      list_questions: {
+        Args: {
+          p_bank: string;
+          p_search?: string;
+          p_type?: string;
+          p_difficulty?: string;
+          p_topic?: string;
+          p_limit?: number;
+          p_offset?: number;
+        };
         Returns: Json;
       };
       list_students: {
@@ -1194,6 +1258,10 @@ export type Database = {
           p_offset?: number;
         };
         Returns: Json;
+      };
+      question_in_use: {
+        Args: { p_question: string };
+        Returns: boolean;
       };
       register_organization: {
         Args: {
@@ -1209,8 +1277,16 @@ export type Database = {
         Args: { p_org_slug: string; p_login: string };
         Returns: string | null;
       };
+      save_question: {
+        Args: { p_bank: string; p_payload: Json; p_question?: string };
+        Returns: string;
+      };
       set_student_active: {
         Args: { p_actor: string; p_student: string; p_active: boolean };
+        Returns: boolean;
+      };
+      soft_delete_bank: {
+        Args: { p_bank: string };
         Returns: boolean;
       };
       soft_delete_class: {

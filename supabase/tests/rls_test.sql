@@ -88,6 +88,9 @@ declare
   -- 4-bosqich: server yaratadigan o'quvchilar
   ns1 uuid := gen_random_uuid(); ns2 uuid := gen_random_uuid(); ns3 uuid := gen_random_uuid();
   ns4 uuid := gen_random_uuid();
+  -- 5-bosqich: import ishlari va qo'shimcha bank
+  jb uuid := gen_random_uuid(); jb2 uuid := gen_random_uuid(); b3 uuid := gen_random_uuid();
+  jb3 uuid := gen_random_uuid();
   u uuid;
   snap1 jsonb; snap2 jsonb;
 begin
@@ -325,15 +328,17 @@ begin
            and (n.nspname = 'private' or (n.nspname = 'public' and p.proname = any (array[
              'grade_attempt', 'auth_throttle_status', 'auth_throttle_hit', 'auth_throttle_reset',
              'resolve_login_email', 'register_organization', 'create_students', 'update_student',
-             'set_student_active', 'soft_delete_student', 'taken_logins', 'soft_delete_class'])))
+             'set_student_active', 'soft_delete_student', 'taken_logins', 'soft_delete_class',
+             'ensure_subject', 'soft_delete_bank', 'question_in_use'])))
            and not coalesce(p.proconfig @> array['search_path=""'], false)$q$, 0);
-    r := r || pg_temp.run_check('tuzilma: loyihaning barcha SECURITY DEFINER funksiyalari topildi (33)', null, null,
+    r := r || pg_temp.run_check('tuzilma: loyihaning barcha SECURITY DEFINER funksiyalari topildi (37)', null, null,
       $q$select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
          where p.prosecdef
            and (n.nspname = 'private' or (n.nspname = 'public' and p.proname = any (array[
              'grade_attempt', 'auth_throttle_status', 'auth_throttle_hit', 'auth_throttle_reset',
              'resolve_login_email', 'register_organization', 'create_students', 'update_student',
-             'set_student_active', 'soft_delete_student', 'taken_logins', 'soft_delete_class'])))$q$, 33);
+             'set_student_active', 'soft_delete_student', 'taken_logins', 'soft_delete_class',
+             'ensure_subject', 'soft_delete_bank', 'question_in_use'])))$q$, 37);
 
     ------------------------------------------------------------------
     -- 8. Autentifikatsiya yordamchilari (2-bosqich)
@@ -582,6 +587,163 @@ begin
       format($q$select public.create_students(%L, %L, jsonb_build_array(jsonb_build_object('user_id', %L, 'login', 'x.del', 'first_name', 'A', 'last_name', 'B',
         'class_id', (select id from public.classes where name = '10-A' and organization_id = %L and deleted_at is not null))))$q$,
         adminA, orgA, ns4, orgA), -1);
+
+    ------------------------------------------------------------------
+    -- 12. Test banki va import (5-bosqich)
+    ------------------------------------------------------------------
+    r := r || pg_temp.run_check('hash: SQL va ilova (TypeScript) bir xil natija beradi', null, null,
+      format('select (private.question_text_hash(%L) = %L)::int', 'Oʻzbekiston  POYTAXTI' || chr(160) || 'nima?', 'f631a02f666b549e944be098971a37c39e72bdcce4be2b7a69ebb6ceb831da74'), 1);
+    r := r || pg_temp.run_check('bucket: question-imports yopiq (public emas), 10 MB', null, null,
+      $q$select count(*) from storage.buckets where id = 'question-imports' and not public and file_size_limit = 10485760$q$, 1);
+    r := r || pg_temp.run_check('savol: t1 o''z bankiga save_question bilan yaratadi', 'authenticated', t1,
+      format($q$select count(*) from (select public.save_question(%L,
+        '{"text":"Kvadratning nechta tomoni bor?","type":"mcq","options":["3","4","5"],"correct":1,"topic":"Geometriya","difficulty":"easy","points":2}')) x$q$, b1), 1);
+    r := r || pg_temp.run_check('savol: variantlar (3) va to''g''ri kalit (B) bitta tranzaksiyada yozilgan', null, null,
+      $q$select count(*) from public.questions q
+         join public.question_answer_keys k on k.question_id = q.id
+         join public.question_options o on o.id = k.correct_option_id
+        where q.text = 'Kvadratning nechta tomoni bor?' and o.position = 2 and o.text = '4'
+          and (select count(*) from public.question_options where question_id = q.id) = 3$q$, 1);
+    r := r || pg_temp.run_check('savol: bir xil matn (harf/bo''sh joy farqi bilan) bankda takrorlanmaydi', 'authenticated', t1,
+      format($q$select public.save_question(%L,
+        '{"text":"  kvadratning  NECHTA tomoni bor?","type":"mcq","options":["a","b"],"correct":0}')$q$, b1), -1);
+    r := r || pg_temp.run_check('savol: t1 boshqa o''qituvchi bankiga yoza olmaydi', 'authenticated', t1,
+      format($q$select public.save_question(%L, '{"text":"hack","type":"mcq","options":["a","b"],"correct":0}')$q$, b2), -1);
+    r := r || pg_temp.run_check('savol: o''quvchi yoza olmaydi', 'authenticated', s1,
+      format($q$select public.save_question(%L, '{"text":"hack","type":"mcq","options":["a","b"],"correct":0}')$q$, b1), -1);
+    r := r || pg_temp.run_check('savol: bitta variant — rad etiladi', 'authenticated', t1,
+      format($q$select public.save_question(%L, '{"text":"Bir variant","type":"mcq","options":["a"],"correct":0}')$q$, b1), -1);
+    r := r || pg_temp.run_check('savol: to''g''ri javob variantlardan tashqarida — rad etiladi', 'authenticated', t1,
+      format($q$select public.save_question(%L, '{"text":"Chegaradan","type":"mcq","options":["a","b"],"correct":2}')$q$, b1), -1);
+    r := r || pg_temp.run_check('savol: T/F da 3 variant — rad etiladi', 'authenticated', t1,
+      format($q$select public.save_question(%L, '{"text":"TF","type":"true_false","options":["a","b","c"],"correct":0}')$q$, b1), -1);
+    r := r || pg_temp.run_check('savol: imtihonda ishlatilgan savolning variantini o''zgartirib bo''lmaydi', 'authenticated', t1,
+      format($q$select public.save_question(%L, '{"text":"2+2=?","type":"mcq","options":["4","6"],"correct":0}', %L)$q$, b1, q1), -1);
+    r := r || pg_temp.run_check('savol: imtihonda ishlatilgan savolning mavzusini o''zgartirish mumkin', 'authenticated', t1,
+      format($q$select count(*) from (select public.save_question(%L,
+        '{"text":"2+2=?","type":"mcq","options":["4","5"],"correct":0,"topic":"Qo''shish","difficulty":"hard","points":2}', %L)) x$q$, b1, q1), 1);
+    r := r || pg_temp.run_check('savol: kalit o''zgarmadi (baholash buzilmaydi)', null, null,
+      format('select count(*) from public.question_answer_keys where question_id = %L and correct_option_id = %L', q1, q1o1), 1);
+    r := r || pg_temp.run_check('ishlatilgan: t1 t2 urinishlarini RLS tufayli ko''rmaydi', 'authenticated', t1,
+      format('select count(*) from public.attempt_questions where question_id = %L', q2), 0);
+    r := r || pg_temp.run_check('ishlatilgan: lekin himoya tekshiruvi baribir to''g''ri (definer)', 'authenticated', t1,
+      format('select private.question_in_use(%L)::int', q2), 1);
+    r := r || pg_temp.run_check('ishlatilgan: public funksiya begona savol haqida ma''lumot bermaydi', 'authenticated', t1,
+      format('select public.question_in_use(%L)::int', q2), 0);
+    r := r || pg_temp.run_check('ishlatilgan: o''z savoli haqida to''g''ri javob', 'authenticated', t1,
+      format('select public.question_in_use(%L)::int', q1), 1);
+    r := r || pg_temp.run_check('ro''yxat: t1 o''z bankida savollarni ko''radi (to''g''ri javob bilan)', 'authenticated', t1,
+      format($q$select count(*) from jsonb_array_elements(public.list_questions(%L) -> 'rows') x where x ? 'correct'$q$, b1), 3);
+    r := r || pg_temp.run_check('ro''yxat: t2 t1 bankini ko''rmaydi', 'authenticated', t2,
+      format($q$select (public.list_questions(%L) ->> 'total')::int$q$, b1), 0);
+    r := r || pg_temp.run_check('ro''yxat: qiyinlik filtri (hard)', 'authenticated', t1,
+      format($q$select (public.list_questions(%L, null, null, 'hard') ->> 'total')::int$q$, b1), 1);
+    -- Qidiruv: katta-kichik harf farqsiz, bo'sh joylar kesiladi, % va _ maxsus belgi emas
+    r := r || pg_temp.run_check('qidiruv: katta-kichik harf farqsiz (KVADRAT)', 'authenticated', t1,
+      format($q$select (public.list_questions(%L, 'KVADRAT') ->> 'total')::int$q$, b1), 1);
+    r := r || pg_temp.run_check('qidiruv: chetdagi bo''sh joylar e''tiborsiz', 'authenticated', t1,
+      format($q$select (public.list_questions(%L, '  savol  ') ->> 'total')::int$q$, b1), 1);
+    r := r || pg_temp.run_check('qidiruv: bo''sh qidiruv — hamma savollar', 'authenticated', t1,
+      format($q$select (public.list_questions(%L, '   ') ->> 'total')::int$q$, b1), 3);
+    r := r || pg_temp.run_check('qidiruv: % belgisi hammasini qaytarmaydi (LIKE emas)', 'authenticated', t1,
+      format($q$select (public.list_questions(%L, '%%') ->> 'total')::int$q$, b1), 0);
+    r := r || pg_temp.run_check('qidiruv: t2 qidiruv orqali ham t1 savollarini ko''rmaydi', 'authenticated', t2,
+      format($q$select (public.list_questions(%L, 'kvadrat') ->> 'total')::int$q$, b1), 0);
+    r := r || pg_temp.run_check('ommaviy: t1 boshqa bank savollarini o''chira olmaydi', 'authenticated', t1,
+      format('select public.bulk_update_questions(%L, array[%L]::uuid[], %L)', b2, q2, 'delete'), -1);
+    r := r || pg_temp.run_check('ommaviy: boshqa bank savoli o''z banki orqali ham o''zgarmaydi', 'authenticated', t1,
+      format('select public.bulk_update_questions(%L, array[%L]::uuid[], %L, %L)', b1, q2, 'difficulty', 'hard'), 0);
+    r := r || pg_temp.run_check('ommaviy: ball noto''g''ri (0) — rad etiladi', 'authenticated', t1,
+      format($q$select public.bulk_update_questions(%L, array(select id from public.questions where bank_id = %L), 'points', '0')$q$, b1, b1), -1);
+    r := r || pg_temp.run_check('ommaviy: o''chirish (soft) — 1 ta', 'authenticated', t1,
+      format($q$select public.bulk_update_questions(%L, array(select id from public.questions where bank_id = %L and text = 'Kvadratning nechta tomoni bor?'), 'delete')$q$, b1, b1), 1);
+    r := r || pg_temp.run_check('ommaviy: o''chirilgan savol ro''yxatda yo''q, matni qayta ishlatiladi', 'authenticated', t1,
+      format($q$select count(*) from (select public.save_question(%L,
+        '{"text":"Kvadratning nechta tomoni bor?","type":"mcq","options":["3","4"],"correct":1}')) x$q$, b1), 1);
+
+    -- Import: t1 ishi, 5 qator (ok, warning, error, bankda bor, buzilgan payload)
+    r := r || pg_temp.run_check('import: t1 ish yaratadi (RLS)', 'authenticated', t1,
+      format($q$insert into public.import_jobs (id, organization_id, bank_id, created_by, source_filename, phase, file_kind)
+                values (%L, %L, %L, %L, 'savollar.txt', 'ready', 'txt')$q$, jb, orgA, b1, t1), -2);
+    r := r || pg_temp.run_check('import: t1 qatorlarni yozadi', 'authenticated', t1,
+      format($q$insert into public.import_job_items (job_id, row_no, severity, payload) values
+        (%1$L, 1, 'ok',      '{"text":"Import 1?","type":"mcq","options":["a","b"],"correct":0,"difficulty":"easy","points":1}'),
+        (%1$L, 2, 'warning', '{"text":"Import 2?","type":"true_false","options":["To''g''ri","Noto''g''ri"],"correct":1,"difficulty":"medium","points":1}'),
+        (%1$L, 3, 'error',   '{"text":"Import 3?","type":"mcq","options":["a"],"correct":null}'),
+        (%1$L, 4, 'ok',      '{"text":"  2+2=?  ","type":"mcq","options":["4","5"],"correct":0}'),
+        (%1$L, 5, 'ok',      '{"text":"Buzilgan","type":"mcq","options":["a","b"],"correct":7}')$q$, jb), -2);
+    r := r || pg_temp.run_check('import: t2 t1 ishini tasdiqlay olmaydi', 'authenticated', t2,
+      format('select public.commit_import_job(%L)', jb), -1);
+    r := r || pg_temp.run_check('import: o''quvchi ish/qatorlarni ko''rmaydi', 'authenticated', s1,
+      format('select count(*) from public.import_job_items where job_id = %L', jb), 0);
+    r := r || pg_temp.run_check('import: tasdiqlash — 2 ta yozildi, 3 tasi o''tkazib yuborildi', 'authenticated', t1,
+      format($q$select ((x ->> 'imported')::int * 10 + (x ->> 'skipped')::int) from public.commit_import_job(%L) x$q$, jb), 23);
+    r := r || pg_temp.run_check('import: savollar variant va kalit bilan bankda', null, null,
+      $q$select count(*) from public.questions q join public.question_answer_keys k on k.question_id = q.id
+         where q.text in ('Import 1?', 'Import 2?') and q.deleted_at is null$q$, 2);
+    r := r || pg_temp.run_check('import: T/F turi saqlangan', null, null,
+      $q$select count(*) from public.questions where text = 'Import 2?' and type = 'true_false'$q$, 1);
+    r := r || pg_temp.run_check('import: qatorlar holati (imported 2, skipped 1, failed 2 — sabab bilan)', null, null,
+      format($q$select count(*) filter (where status = 'imported') * 100 + count(*) filter (where status = 'skipped') * 10
+                  + count(*) filter (where status = 'failed' and error is not null)
+                from public.import_job_items where job_id = %L$q$, jb), 212);
+    r := r || pg_temp.run_check('import: bankdagi takror sababi yozilgan', null, null,
+      format($q$select count(*) from public.import_job_items where job_id = %L and row_no = 4 and error like 'Takroriy savol%%'$q$, jb), 1);
+    -- Import qatorlarini o'chirish (qayta tahlil uchun) — 20261210 migratsiyasi
+    r := r || pg_temp.run_check('import: tasdiqlangan import qatorlari o''chirilmaydi (tarix)', 'authenticated', t1,
+      format('with d as (delete from public.import_job_items where job_id = %L returning 1) select count(*) from d', jb), 0);
+    r := r || pg_temp.run_check('import: tasdiqlangan import qatorlari joyida (5 ta)', null, null,
+      format('select count(*) from public.import_job_items where job_id = %L', jb), 5);
+    r := r || pg_temp.run_check('import: t1 ikkinchi ish yaratadi (tayyor, tasdiqlanmagan)', 'authenticated', t1,
+      format($q$insert into public.import_jobs (id, organization_id, bank_id, created_by, source_filename, phase, file_kind)
+                values (%L, %L, %L, %L, 'jadval.xlsx', 'ready', 'xlsx')$q$, jb3, orgA, b1, t1), -2);
+    r := r || pg_temp.run_check('import: t1 ikkinchi ishga qatorlar yozadi', 'authenticated', t1,
+      format($q$insert into public.import_job_items (job_id, row_no, severity, payload) values
+        (%1$L, 1, 'error', '{"text":"Jadval 1?"}'), (%1$L, 2, 'error', '{"text":"Jadval 2?"}')$q$, jb3), -2);
+    r := r || pg_temp.run_check('import: o''quvchi import qatorlarini o''chira olmaydi', 'authenticated', s1,
+      format('with d as (delete from public.import_job_items where job_id = %L returning 1) select count(*) from d', jb3), 0);
+    r := r || pg_temp.run_check('import: t2 begona import qatorlarini o''chira olmaydi', 'authenticated', t2,
+      format('with d as (delete from public.import_job_items where job_id = %L returning 1) select count(*) from d', jb3), 0);
+    r := r || pg_temp.run_check('import: anon import qatorlarini o''chira olmaydi', 'anon', null,
+      format('delete from public.import_job_items where job_id = %L', jb3), -1);
+    r := r || pg_temp.run_check('import: t1 tasdiqlanmagan ish qatorlarini qayta yozish uchun o''chiradi', 'authenticated', t1,
+      format('with d as (delete from public.import_job_items where job_id = %L returning 1) select count(*) from d', jb3), 2);
+    r := r || pg_temp.run_check('import: qayta tasdiqlash (idempotent) — yangi savol qo''shilmaydi', 'authenticated', t1,
+      format($q$select ((x ->> 'already')::boolean)::int from public.commit_import_job(%L) x$q$, jb), 1);
+    r := r || pg_temp.run_check('import: Import 1? bankda bitta', null, null,
+      $q$select count(*) from public.questions where text = 'Import 1?'$q$, 1);
+    r := r || pg_temp.run_check('import: tayyor bo''lmagan ish tasdiqlanmaydi', 'authenticated', t1,
+      format($q$with i as (insert into public.import_jobs (id, organization_id, bank_id, created_by, source_filename, phase)
+                values (%L, %L, %L, %L, 'scan.pdf', 'ocr_required') returning id)
+                select public.commit_import_job((select id from i))$q$, jb2, orgA, b1, t1), -1);
+    r := r || pg_temp.run_check('import: anon tasdiqlay olmaydi', 'anon', null,
+      format('select public.commit_import_job(%L)', jb), -1);
+
+    r := r || pg_temp.run_check('fan: o''qituvchi fan yaratadi, takror chaqiruv o''sha fanni qaytaradi', 'authenticated', t1,
+      format($q$select (public.ensure_subject(%L, 'Kimyo') = public.ensure_subject(%L, '  kimyo '))::int$q$, orgA, orgA), 1);
+    r := r || pg_temp.run_check('fan: o''quvchi fan yarata olmaydi', 'authenticated', s1,
+      format($q$select public.ensure_subject(%L, 'Hack')$q$, orgA), -1);
+    r := r || pg_temp.run_check('fan: boshqa tashkilotga fan qo''sha olmaydi', 'authenticated', t1,
+      format($q$select public.ensure_subject(%L, 'Hack')$q$, orgB), -1);
+
+    r := r || pg_temp.run_check('bank: t2 t1 bankini o''chira olmaydi', 'authenticated', t2,
+      format('select public.soft_delete_bank(%L)', b1), -1);
+    r := r || pg_temp.run_check('bank: imtihonda ishlatilgan bank o''chirilmaydi', 'authenticated', t1,
+      format('select public.soft_delete_bank(%L)', b1), -1);
+    r := r || pg_temp.run_check('bank: t1 yangi bank yaratadi', 'authenticated', t1,
+      format($q$insert into public.question_banks (id, organization_id, owner_id, title) values (%L, %L, %L, 'Bo''sh bank')$q$, b3, orgA, t1), -2);
+    r := r || pg_temp.run_check('bank: bo''sh bank o''chiriladi', 'authenticated', t1,
+      format('select public.soft_delete_bank(%L)::int', b3), 1);
+    r := r || pg_temp.run_check('bank: takroriy o''chirish — o''zgarishsiz (idempotent)', 'authenticated', t1,
+      format('select public.soft_delete_bank(%L)::int', b3), 0);
+    r := r || pg_temp.run_check('bank: o''chirilgan bank ro''yxatda yo''q', 'authenticated', t1,
+      $q$select (public.list_banks() ->> 'total')::int$q$, 1);
+    r := r || pg_temp.run_check('bank qidiruvi: nom bo''yicha, harf farqsiz (bank t1)', 'authenticated', t1,
+      $q$select (public.list_banks('bank t1') ->> 'total')::int$q$, 1);
+    r := r || pg_temp.run_check('bank qidiruvi: fan nomi bo''yicha (informatika)', 'authenticated', t1,
+      $q$select (public.list_banks('INFORMATIKA') ->> 'total')::int$q$, 1);
+    r := r || pg_temp.run_check('bank qidiruvi: begona bank qidiruvda chiqmaydi (bank t2)', 'authenticated', t1,
+      $q$select (public.list_banks('bank t2') ->> 'total')::int$q$, 0);
     r := r || pg_temp.run_check('import partiyasi: authenticated o''qiy olmaydi', 'authenticated', adminA,
       'select count(*) from public.student_import_batches', -1);
     r := r || pg_temp.run_check('import partiyasi: bir xil kalit ikkinchi marta yozilmaydi', 'service_role', null,

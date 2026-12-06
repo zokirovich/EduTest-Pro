@@ -17,6 +17,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // PDF o'qish kutubxonasi bundle qilinmaydi (Node'da node_modules'dan yuklanadi).
+  serverExternalPackages: ["pdfjs-dist"],
   experimental: {
     // O'quvchilar importi: fayl 1 MB gacha (+ multipart sarlavhalar). Standart chegara 1 MB.
     serverActions: { bodySizeLimit: "2mb" },

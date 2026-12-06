@@ -1,4 +1,13 @@
-@import "tailwindcss";
+/*
+ * Tailwind faqat kod papkalarini skanerlaydi. Avtomatik aniqlash (butun loyiha) o'chirilgan:
+ * aks holda E2E paytida loyiha ildizida yozilayotgan log fayllar (masalan `| tee ...`)
+ * har bir qatorda CSS'ni qayta yig'dirib, dev serverni cheksiz HMR tsikliga tushirardi.
+ */
+@import "tailwindcss" source(none);
+@source "../app";
+@source "../components";
+@source "../features";
+@source "../lib";
 
 /* Dark mode: <html class="dark"> (foydalanuvchi tanlovi yoki tizim sozlamasi). */
 @custom-variant dark (&:is(.dark *));

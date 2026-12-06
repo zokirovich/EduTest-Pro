@@ -15,6 +15,14 @@ export default async function globalTeardown() {
     state.lockedStudent,
   ];
 
+  // Import fayllari (Storage): tasdiqlanmagan ishlar fayllari ham o'chiriladi
+  const { data: jobs } = await admin
+    .from("import_jobs")
+    .select("storage_path")
+    .eq("organization_id", state.orgId);
+  const paths = (jobs ?? []).map((j) => j.storage_path).filter((p): p is string => Boolean(p));
+  if (paths.length) await admin.storage.from("question-imports").remove(paths);
+
   // Avval imtihonlar (urinish/natijalar CASCADE) va banklar — ular profillarga RESTRICT bilan bog'langan.
   await admin.from("exams").delete().eq("organization_id", state.orgId);
   await admin.from("question_banks").delete().eq("organization_id", state.orgId);

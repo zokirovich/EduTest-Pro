@@ -39,6 +39,16 @@ export const serverEnvSchema = publicEnvSchema
     SUPABASE_SERVICE_ROLE_KEY: requiredString("SUPABASE_SERVICE_ROLE_KEY", 20),
     UPSTASH_REDIS_REST_URL: optionalUrl,
     UPSTASH_REDIS_REST_TOKEN: optionalString,
+    /** Skanerlangan PDF uchun OCR (ocr.space). Berilmasa — "OCR sozlanmagan" holati ko'rsatiladi. */
+    OCR_SPACE_API_KEY: optionalString,
+    /** ocr.space tili: "auto" (Engine 2, lotin), "eng", "rus" ... */
+    OCR_SPACE_LANGUAGE: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .regex(/^[a-z]{3,4}$/)
+        .default("auto"),
+    ),
   })
   .superRefine((env, ctx) => {
     const hasUrl = Boolean(env.UPSTASH_REDIS_REST_URL);

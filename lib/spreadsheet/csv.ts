@@ -86,5 +86,7 @@ function quote(value: string | number): string {
  * boshida UTF-8 BOM (Excel o'zbek harflarini — o', g', sh — to'g'ri ochishi uchun).
  */
 export function toCsv(rows: readonly (readonly CellValue[])[]): string {
-  return "﻿" + rows.map((r) => r.map((c) => quote(safeCell(c))).join(",")).join("\r\n") + "\r\n";
+  return (
+    "\uFEFF" + rows.map((r) => r.map((c) => quote(safeCell(c))).join(",")).join("\r\n") + "\r\n"
+  );
 }

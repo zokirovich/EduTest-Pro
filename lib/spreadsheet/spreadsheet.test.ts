@@ -48,7 +48,7 @@ describe("CSV", () => {
   });
 
   it("BOM olib tashlanadi va nuqtali vergul avtomatik aniqlanadi (Excel)", () => {
-    expect(parseCsv("﻿Familiya;Ism;Login;Sinf\nKarimova;Madina;m.k;7-A")).toEqual([
+    expect(parseCsv("\uFEFFFamiliya;Ism;Login;Sinf\nKarimova;Madina;m.k;7-A")).toEqual([
       ["Familiya", "Ism", "Login", "Sinf"],
       ["Karimova", "Madina", "m.k", "7-A"],
     ]);
@@ -67,7 +67,7 @@ describe("CSV", () => {
       ["=cmd|' /C calc'!A0", 'a,"b"'],
       [7, null],
     ]);
-    expect(out.startsWith("﻿")).toBe(true);
+    expect(out.startsWith("\uFEFF")).toBe(true);
     expect(out).toContain("\r\n");
     expect(out).toContain(`'=cmd|' /C calc'!A0`);
     expect(out).toContain('"a,""b"""');
