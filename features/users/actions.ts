@@ -7,20 +7,12 @@ import {
 } from "@/features/auth/schemas";
 import { ActionError, defineAction, type ActionResult } from "@/lib/actions/define-action";
 import { STAFF_ROLES } from "@/lib/auth/types";
-import { secureReadableCode } from "@/lib/crypto-random";
+import { generateTemporaryPassword } from "@/lib/crypto-random";
 import { messages } from "@/lib/i18n";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const m = messages.teacher;
-
-/** Vaqtinchalik parol: 10 belgi, kamida bitta harf va bitta raqam, chalkash belgilarsiz. */
-function temporaryPassword(): string {
-  for (;;) {
-    const p = secureReadableCode(10);
-    if (/\d/.test(p) && /[A-Za-z]/.test(p)) return p;
-  }
-}
 
 /**
  * O'qituvchi o'quvchi parolini tiklaydi.
@@ -56,7 +48,7 @@ const resetStudentPassword = defineAction({
       throw new ActionError("FORBIDDEN", m.onlyStudents);
     }
 
-    const tempPassword = temporaryPassword();
+    const tempPassword = generateTemporaryPassword();
     const admin = createSupabaseAdminClient();
 
     const { error: authError } = await admin.auth.admin.updateUserById(student.id, {

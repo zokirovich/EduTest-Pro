@@ -45,3 +45,19 @@ export function formatDuration(ms: number): string {
   const ss = String(s).padStart(2, "0");
   return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
+
+/**
+ * Joriy o'quv yili (Toshkent vaqti bo'yicha): sentyabrdan boshlab yangi yil.
+ * 2026-12-06 → "2026-2027", 2027-05-20 → "2026-2027", 2027-09-01 → "2027-2028".
+ */
+export function currentAcademicYear(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: APP_TIME_ZONE,
+    year: "numeric",
+    month: "numeric",
+  }).formatToParts(now);
+  const year = Number(parts.find((p) => p.type === "year")?.value);
+  const month = Number(parts.find((p) => p.type === "month")?.value);
+  const start = month >= 9 ? year : year - 1;
+  return `${start}-${start + 1}`;
+}

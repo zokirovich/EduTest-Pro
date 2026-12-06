@@ -90,3 +90,24 @@ describe("secureToken va secureReadableCode", () => {
     expect(code).not.toMatch(/[0O1lI]/);
   });
 });
+
+describe("generateTemporaryPassword", () => {
+  it("har doim parol qoidalariga mos (harf + raqam, 10 belgi, chalkash belgisiz)", async () => {
+    const { generateTemporaryPassword } = await import("./crypto-random");
+    const { newPasswordSchema } = await import("./auth/password");
+    const seen = new Set<string>();
+    for (let i = 0; i < 500; i++) {
+      const p = generateTemporaryPassword();
+      expect(p).toHaveLength(10);
+      expect(newPasswordSchema.safeParse(p).success).toBe(true);
+      expect(/[0O1lI]/.test(p)).toBe(false);
+      seen.add(p);
+    }
+    expect(seen.size).toBe(500);
+  });
+
+  it("8 belgidan qisqa parol so'ralsa — xato", async () => {
+    const { generateTemporaryPassword } = await import("./crypto-random");
+    expect(() => generateTemporaryPassword(6)).toThrow();
+  });
+});

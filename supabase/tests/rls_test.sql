@@ -85,6 +85,9 @@ declare
   aq1 uuid := gen_random_uuid(); aq2 uuid := gen_random_uuid(); aq3 uuid := gen_random_uuid();
   n1 uuid := gen_random_uuid(); n2 uuid := gen_random_uuid();
   newT uuid := gen_random_uuid(); gone uuid := gen_random_uuid();
+  -- 4-bosqich: server yaratadigan o'quvchilar
+  ns1 uuid := gen_random_uuid(); ns2 uuid := gen_random_uuid(); ns3 uuid := gen_random_uuid();
+  ns4 uuid := gen_random_uuid();
   u uuid;
   snap1 jsonb; snap2 jsonb;
 begin
@@ -96,7 +99,7 @@ begin
       (orgA, 'Test A', 'rls-test-a-' || substr(orgA::text, 1, 8)),
       (orgB, 'Test B', 'rls-test-b-' || substr(orgB::text, 1, 8));
 
-    foreach u in array array[adminA, t1, t2, s1, s2, s3, tB, sB, newT, gone] loop
+    foreach u in array array[adminA, t1, t2, s1, s2, s3, tB, sB, newT, gone, ns1, ns2, ns3, ns4] loop
       insert into auth.users (id, aud, role, email, created_at, updated_at)
       values (u, 'authenticated', 'authenticated', u::text || '@rls.test', now(), now());
     end loop;
@@ -321,14 +324,16 @@ begin
          where p.prosecdef
            and (n.nspname = 'private' or (n.nspname = 'public' and p.proname = any (array[
              'grade_attempt', 'auth_throttle_status', 'auth_throttle_hit', 'auth_throttle_reset',
-             'resolve_login_email', 'register_organization'])))
+             'resolve_login_email', 'register_organization', 'create_students', 'update_student',
+             'set_student_active', 'soft_delete_student', 'taken_logins', 'soft_delete_class'])))
            and not coalesce(p.proconfig @> array['search_path=""'], false)$q$, 0);
-    r := r || pg_temp.run_check('tuzilma: loyihaning barcha SECURITY DEFINER funksiyalari topildi (23)', null, null,
+    r := r || pg_temp.run_check('tuzilma: loyihaning barcha SECURITY DEFINER funksiyalari topildi (33)', null, null,
       $q$select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
          where p.prosecdef
            and (n.nspname = 'private' or (n.nspname = 'public' and p.proname = any (array[
              'grade_attempt', 'auth_throttle_status', 'auth_throttle_hit', 'auth_throttle_reset',
-             'resolve_login_email', 'register_organization'])))$q$, 23);
+             'resolve_login_email', 'register_organization', 'create_students', 'update_student',
+             'set_student_active', 'soft_delete_student', 'taken_logins', 'soft_delete_class'])))$q$, 33);
 
     ------------------------------------------------------------------
     -- 8. Autentifikatsiya yordamchilari (2-bosqich)
@@ -453,6 +458,135 @@ begin
          where id = %L returning 1) select count(*) from u$q$, e1), 1);
     r := r || pg_temp.run_check('natija: "after_end" oyna yopilgach — ko''rinadi', 'authenticated', s1,
       'select count(*) from public.exam_results', 2);
+
+    ------------------------------------------------------------------
+    -- 11. Sinflar va o'quvchilar (4-bosqich)
+    ------------------------------------------------------------------
+    r := r || pg_temp.run_check('o''quvchi: authenticated create_students''ni chaqira olmaydi', 'authenticated', adminA,
+      format($q$select public.create_students(%L, %L, '[{"user_id":"%s","login":"x.hack","first_name":"A","last_name":"B","class_id":"%s"}]')$q$,
+        adminA, orgA, ns1, c1), -1);
+    r := r || pg_temp.run_check('o''quvchi: anon ro''yxatni ko''ra olmaydi', 'anon', null,
+      'select public.list_students()', -1);
+    r := r || pg_temp.run_check('o''quvchi: t1 o''z sinfiga yaratadi', 'service_role', null,
+      format($q$select public.create_students(%L, %L, '[{"user_id":"%s","login":"New.One","first_name":" Ali ","last_name":"Valiyev","class_id":"%s"}]')$q$,
+        t1, orgA, ns1, c1), 1);
+    r := r || pg_temp.run_check('o''quvchi: login kichik harfga, ism trim, full_name = "Familiya Ism"', null, null,
+      format($q$select count(*) from public.profiles where id = %L and login = 'new.one'
+         and first_name = 'Ali' and full_name = 'Valiyev Ali' and must_change_password$q$, ns1), 1);
+    r := r || pg_temp.run_check('o''quvchi: yangi o''quvchi a''zo (student) va sinfda', null, null,
+      format($q$select count(*) from public.organization_members m join public.class_students cs on cs.student_id = m.user_id
+         where m.user_id = %L and m.role = 'student' and cs.class_id = %L$q$, ns1, c1), 1);
+    r := r || pg_temp.run_check('o''quvchi: t1 boshqa o''qituvchi sinfiga yarata olmaydi', 'service_role', null,
+      format($q$select public.create_students(%L, %L, '[{"user_id":"%s","login":"x.two","first_name":"A","last_name":"B","class_id":"%s"}]')$q$,
+        t1, orgA, ns2, c2), -1);
+    r := r || pg_temp.run_check('o''quvchi: boshqa tashkilot sinfiga yaratib bo''lmaydi', 'service_role', null,
+      format($q$select public.create_students(%L, %L, '[{"user_id":"%s","login":"x.two","first_name":"A","last_name":"B","class_id":"%s"}]')$q$,
+        adminA, orgA, ns2, cB), -1);
+    r := r || pg_temp.run_check('o''quvchi: boshqa tashkilot o''qituvchisi (tB) orgA''da yarata olmaydi', 'service_role', null,
+      format($q$select public.create_students(%L, %L, '[{"user_id":"%s","login":"x.two","first_name":"A","last_name":"B","class_id":"%s"}]')$q$,
+        tB, orgA, ns2, c1), -1);
+    r := r || pg_temp.run_check('o''quvchi: student amal bajaruvchi bo''la olmaydi', 'service_role', null,
+      format($q$select public.create_students(%L, %L, '[{"user_id":"%s","login":"x.two","first_name":"A","last_name":"B","class_id":"%s"}]')$q$,
+        s1, orgA, ns2, c1), -1);
+    r := r || pg_temp.run_check('import: takroriy login — butun partiya rad etiladi', 'service_role', null,
+      format($q$select public.create_students(%L, %L, '[
+          {"user_id":"%s","login":"ok.row","first_name":"A","last_name":"B","class_id":"%s"},
+          {"user_id":"%s","login":"student.1","first_name":"C","last_name":"D","class_id":"%s"}]')$q$,
+        t1, orgA, ns2, c1, ns3, c1), -1);
+    r := r || pg_temp.run_check('import: rad etilgan partiyadan hech narsa saqlanmadi (tranzaksiya)', null, null,
+      format('select count(*) from public.profiles where id in (%L, %L)', ns2, ns3), 0);
+    r := r || pg_temp.run_check('import: 2 ta to''g''ri qator bitta chaqiruvda', 'service_role', null,
+      format($q$select public.create_students(%L, %L, '[
+          {"user_id":"%s","login":"ok.row","first_name":"A","last_name":"B","class_id":"%s"},
+          {"user_id":"%s","login":"ok.row2","first_name":"C","last_name":"D","class_id":"%s"}]')$q$,
+        adminA, orgA, ns2, c2, ns3, c2), 2);
+    r := r || pg_temp.run_check('o''quvchi: bir o''quvchi ikki sinfda bo''la olmaydi', null, null,
+      format('insert into public.class_students (class_id, student_id) values (%L, %L)', c1, ns2), -1);
+    r := r || pg_temp.run_check('ro''yxat: t1 faqat o''z sinfi o''quvchilarini ko''radi (s1, s3, yangi)', 'authenticated', t1,
+      $q$select (public.list_students() ->> 'total')::int$q$, 3);
+    r := r || pg_temp.run_check('ro''yxat: qidiruv login bo''yicha', 'authenticated', t1,
+      $q$select (public.list_students('NEW.ONE') ->> 'total')::int$q$, 1);
+    r := r || pg_temp.run_check('ro''yxat: t2 orgA o''quvchisi s1''ni ko''rmaydi', 'authenticated', t2,
+      $q$select (public.list_students('student.1') ->> 'total')::int$q$, 0);
+    r := r || pg_temp.run_check('ro''yxat: tB boshqa tashkilot o''quvchisini ko''rmaydi', 'authenticated', tB,
+      $q$select (public.list_students('new.one') ->> 'total')::int$q$, 0);
+    r := r || pg_temp.run_check('ro''yxat: sahifalash limit bilan', 'authenticated', t2,
+      $q$select jsonb_array_length(public.list_students(null, null, 'all', 1, 0) -> 'rows')$q$, 1);
+    r := r || pg_temp.run_check('ro''yxat: sinflar — t1 bitta, admin ikkita', 'authenticated', t1,
+      $q$select (public.list_classes() ->> 'total')::int$q$, 1);
+    r := r || pg_temp.run_check('ro''yxat: admin barcha sinflarni ko''radi', 'authenticated', adminA,
+      $q$select (public.list_classes() ->> 'total')::int$q$, 2);
+    r := r || pg_temp.run_check('tahrir: t1 o''quvchini o''zi rahbar bo''lmagan sinfga o''tkaza olmaydi', 'service_role', null,
+      format('select public.update_student(%L, %L, %L, %L, %L)', t1, ns1, 'Ali', 'Valiyev', c2), -1);
+    r := r || pg_temp.run_check('tahrir: t1 boshqa sinf o''quvchisini tahrirlay olmaydi', 'service_role', null,
+      format('select public.update_student(%L, %L, %L, %L, %L)', t1, ns2, 'X', 'Y', c2), -1);
+    r := r || pg_temp.run_check('tahrir: admin sinfni o''zgartiradi', 'service_role', null,
+      format($q$select count(*) from public.update_student(%L, %L, 'Ali', 'Karimov', %L) x
+         where x -> 'before' ->> 'classId' = %L$q$, adminA, ns1, c2, c1), 1);
+    r := r || pg_temp.run_check('tahrir: endi t1 uni ko''rmaydi, t2 ko''radi', 'authenticated', t2,
+      $q$select (public.list_students('new.one') ->> 'total')::int$q$, 1);
+    r := r || pg_temp.run_check('tahrir: full_name yangilandi', null, null,
+      format($q$select count(*) from public.profiles where id = %L and full_name = 'Karimov Ali'$q$, ns1), 1);
+    r := r || pg_temp.run_check('holat: t1 boshqa sinf o''quvchisini faolsizlantira olmaydi', 'service_role', null,
+      format('select public.set_student_active(%L, %L, false)', t1, ns1), -1);
+    r := r || pg_temp.run_check('holat: t2 faolsizlantiradi', 'service_role', null,
+      format('select public.set_student_active(%L, %L, false)::int', t2, ns1), 1);
+    r := r || pg_temp.run_check('holat: profil va a''zolik nofaol', null, null,
+      format($q$select count(*) from public.profiles p join public.organization_members m on m.user_id = p.id
+         where p.id = %L and not p.is_active and not m.is_active$q$, ns1), 1);
+    r := r || pg_temp.run_check('holat: takroriy chaqiruv o''zgarish qilmaydi (idempotent)', 'service_role', null,
+      format('select public.set_student_active(%L, %L, false)::int', t2, ns1), 0);
+    r := r || pg_temp.run_check('ro''yxat: "nofaol" filtri', 'authenticated', t2,
+      $q$select (public.list_students(null, null, 'inactive') ->> 'total')::int$q$, 1);
+    r := r || pg_temp.run_check('o''chirish: t1 boshqa sinf o''quvchisini o''chira olmaydi', 'service_role', null,
+      format('select public.soft_delete_student(%L, %L)', t1, ns1), -1);
+    r := r || pg_temp.run_check('o''chirish: t2 soft delete qiladi', 'service_role', null,
+      format('select public.soft_delete_student(%L, %L)::int', t2, ns1), 1);
+    r := r || pg_temp.run_check('o''chirish: takroriy so''rov xatosiz, o''zgarishsiz (idempotent)', 'service_role', null,
+      format('select public.soft_delete_student(%L, %L)::int', t2, ns1), 0);
+    r := r || pg_temp.run_check('o''chirish: ro''yxatda ko''rinmaydi', 'authenticated', t2,
+      $q$select (public.list_students('new.one') ->> 'total')::int$q$, 0);
+    r := r || pg_temp.run_check('o''chirish: dashboard o''quvchilar sonida yo''q (t2: s2 + 2 import)', 'authenticated', t2,
+      $q$select (public.dashboard_teacher() -> 'stats' ->> 'students')::int$q$, 3);
+    r := r || pg_temp.run_check('o''chirish: login band bo''lib qoladi', 'service_role', null,
+      $q$select cardinality(public.taken_logins((select organization_id from public.profiles where login = 'new.one'), array['NEW.ONE', 'bosh.login']))$q$, 1);
+    r := r || pg_temp.run_check('o''chirish: tahrirlab bo''lmaydi', 'service_role', null,
+      format('select public.update_student(%L, %L, %L, %L, %L)', adminA, ns1, 'A', 'B', c2), -1);
+    r := r || pg_temp.run_check('login: authenticated band loginlarni so''ray olmaydi', 'authenticated', t1,
+      format($q$select public.taken_logins(%L, array['student.1'])$q$, orgA), -1);
+    r := r || pg_temp.run_check('sinf: boshqa tashkilot o''qituvchisi rahbar bo''la olmaydi', 'authenticated', adminA,
+      format($q$insert into public.classes (organization_id, name, academic_year, teacher_id) values (%L, '10-A', '2026-2027', %L)$q$, orgA, tB), -1);
+    r := r || pg_temp.run_check('sinf: o''quvchi sinf rahbari bo''la olmaydi', 'authenticated', adminA,
+      format($q$insert into public.classes (organization_id, name, academic_year, teacher_id) values (%L, '10-A', '2026-2027', %L)$q$, orgA, s1), -1);
+    r := r || pg_temp.run_check('sinf: admin to''g''ri rahbar bilan yaratadi', 'authenticated', adminA,
+      format($q$insert into public.classes (organization_id, name, academic_year, teacher_id) values (%L, '10-A', '2026-2027', %L)$q$, orgA, t1), -2);
+    r := r || pg_temp.run_check('sinf: bir yilda bir xil nom takrorlanmaydi (katta-kichik harf)', 'authenticated', adminA,
+      format($q$insert into public.classes (organization_id, name, academic_year) values (%L, '10-a', '2026-2027')$q$, orgA), -1);
+    r := r || pg_temp.run_check('sinf: o''qituvchi sinf yarata olmaydi', 'authenticated', t1,
+      format($q$insert into public.classes (organization_id, name, academic_year) values (%L, '11-A', '2026-2027')$q$, orgA), -1);
+    r := r || pg_temp.run_check('sinf: tashkilotini o''zgartirib bo''lmaydi', null, null,
+      format('update public.classes set organization_id = %L where id = %L', orgB, c1), -1);
+    r := r || pg_temp.run_check('sinf o''chirish: o''qituvchi o''chira olmaydi', 'service_role', null,
+      format('select public.soft_delete_class(%L, %L)', t1, c1), -1);
+    r := r || pg_temp.run_check('sinf o''chirish: o''quvchisi bor sinfni o''chirib bo''lmaydi', 'service_role', null,
+      format('select public.soft_delete_class(%L, %L)', adminA, c1), -1);
+    r := r || pg_temp.run_check('sinf o''chirish: boshqa tashkilot admini o''chira olmaydi', 'service_role', null,
+      format($q$select public.soft_delete_class(%L, (select id from public.classes where name = '10-A' and organization_id = %L))$q$, tB, orgA), -1);
+    r := r || pg_temp.run_check('sinf o''chirish: admin bo''sh sinfni o''chiradi', 'service_role', null,
+      format($q$select public.soft_delete_class(%L, (select id from public.classes where name = '10-A' and organization_id = %L))::int$q$, adminA, orgA), 1);
+    r := r || pg_temp.run_check('sinf o''chirish: takroriy so''rov — o''zgarishsiz (idempotent)', 'service_role', null,
+      format($q$select public.soft_delete_class(%L, (select id from public.classes where name = '10-A' and organization_id = %L))::int$q$, adminA, orgA), 0);
+    r := r || pg_temp.run_check('sinf o''chirish: o''chirilgan nom qayta ishlatiladi', 'authenticated', adminA,
+      format($q$insert into public.classes (organization_id, name, academic_year) values (%L, '10-A', '2026-2027')$q$, orgA), -2);
+    r := r || pg_temp.run_check('sinf o''chirish: o''chirilgan sinfga o''quvchi qo''shib bo''lmaydi', 'service_role', null,
+      format($q$select public.create_students(%L, %L, jsonb_build_array(jsonb_build_object('user_id', %L, 'login', 'x.del', 'first_name', 'A', 'last_name', 'B',
+        'class_id', (select id from public.classes where name = '10-A' and organization_id = %L and deleted_at is not null))))$q$,
+        adminA, orgA, ns4, orgA), -1);
+    r := r || pg_temp.run_check('import partiyasi: authenticated o''qiy olmaydi', 'authenticated', adminA,
+      'select count(*) from public.student_import_batches', -1);
+    r := r || pg_temp.run_check('import partiyasi: bir xil kalit ikkinchi marta yozilmaydi', 'service_role', null,
+      format($q$insert into public.student_import_batches (id, organization_id, created_by, total)
+         values (%L, %L, %L, 2), (%L, %L, %L, 2)$q$, ns4, orgA, t1, ns4, orgA, t1), -1);
 
     raise exception using errcode = 'P0001', message = 'ROLLBACK_FIXTURES';
   exception

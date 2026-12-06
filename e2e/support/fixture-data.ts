@@ -19,6 +19,8 @@ export type E2EState = {
   orgSlug: string;
   classId: string;
   teacher: E2EUser;
+  /** 4-bosqich: sinflarni boshqarish uchun tashkilot egasi */
+  owner: E2EUser;
   student: E2EUser;
   freshStudent: E2EUser;
   lockedStudent: E2EUser;

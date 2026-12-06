@@ -88,3 +88,15 @@ export function secureReadableCode(length = 10): string {
   for (let i = 0; i < length; i++) out += alphabet[secureRandomInt(alphabet.length)];
   return out;
 }
+
+/**
+ * Vaqtinchalik parol: 10 ta o'qilishi oson belgi (≈57 bit), kamida bitta harf va bitta raqam.
+ * Parol qoidalariga (newPasswordSchema) har doim mos keladi; o'quvchi birinchi kirishda almashtiradi.
+ */
+export function generateTemporaryPassword(length = 10): string {
+  if (length < 8) throw new RangeError("Vaqtinchalik parol kamida 8 belgi bo'lishi kerak");
+  for (;;) {
+    const p = secureReadableCode(length);
+    if (/\d/.test(p) && /[A-Za-z]/.test(p)) return p;
+  }
+}

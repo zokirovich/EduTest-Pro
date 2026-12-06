@@ -17,6 +17,10 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  experimental: {
+    // O'quvchilar importi: fayl 1 MB gacha (+ multipart sarlavhalar). Standart chegara 1 MB.
+    serverActions: { bodySizeLimit: "2mb" },
+  },
   // Dev belgisi sidebar pastidagi "Chiqish" tugmasini yopmasin.
   devIndicators: { position: "bottom-right" },
   async headers() {

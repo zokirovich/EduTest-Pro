@@ -9,7 +9,7 @@ import {
 } from "./fixture-data";
 
 /**
- * E2E oldidan: alohida test tashkiloti, 1 o'qituvchi, 3 o'quvchi va sinf yaratiladi.
+ * E2E oldidan: alohida test tashkiloti, egasi (owner), 1 o'qituvchi, 3 o'quvchi va sinf yaratiladi.
  * Demo/seed ma'lumotlarga tegilmaydi. Oxirida global-teardown hammasini o'chiradi.
  */
 export default async function globalSetup() {
@@ -27,7 +27,7 @@ export default async function globalSetup() {
   async function makeUser(
     login: string,
     fullName: string,
-    role: "teacher" | "student",
+    role: "owner" | "teacher" | "student",
     mustChangePassword: boolean,
     email: string,
   ): Promise<E2EUser> {
@@ -63,6 +63,13 @@ export default async function globalSetup() {
     "teacher",
     false,
     `e2e-teacher-${suffix}@example.com`,
+  );
+  const owner = await makeUser(
+    "e2e.owner",
+    "E2E Direktor",
+    "owner",
+    false,
+    `e2e-owner-${suffix}@example.com`,
   );
   const studentEmail = (login: string) => `${login}@${orgSlug}.edutest.local`;
   const student = await makeUser(
@@ -240,6 +247,7 @@ export default async function globalSetup() {
     orgSlug,
     classId: cls.id,
     teacher,
+    owner,
     student,
     freshStudent,
     lockedStudent,

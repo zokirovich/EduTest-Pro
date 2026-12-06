@@ -1,74 +1,181 @@
-import { Users } from "lucide-react";
+import { CheckCircle2, Pencil, Plus, Search, Users } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
+import { Pagination } from "@/components/pagination";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { classListParamsSchema } from "@/features/classes/schemas";
+import { CLASSES_PAGE_SIZE, listClasses } from "@/features/classes/server/queries";
 import { requireUser } from "@/lib/auth/guard";
-import { STAFF_ROLES } from "@/lib/auth/types";
+import { ADMIN_ROLES, STAFF_ROLES } from "@/lib/auth/types";
 import { messages } from "@/lib/i18n";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: messages.pages.classesTitle };
+export const metadata: Metadata = { title: messages.classes.title };
 
-const p = messages.pages;
+const m = messages.classes;
 
-export default async function ClassesPage() {
-  await requireUser(STAFF_ROLES);
-  const supabase = await createSupabaseServerClient();
+const SAVED: Record<string, string> = {
+  created: m.created,
+  updated: m.updated,
+  deleted: m.deleted,
+};
 
-  // RLS: o'qituvchi — o'z sinflari; admin/owner — tashkilotdagi barcha sinflar.
-  const { data: classes, error } = await supabase
-    .from("classes")
-    .select("id, name, grade, academic_year, class_students(student_id, profiles(id, full_name))")
-    .order("name");
-  if (error) throw new Error(`classes: ${error.code}`);
+export default async function ClassesPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const user = await requireUser(STAFF_ROLES);
+  const isAdmin = (ADMIN_ROLES as readonly string[]).includes(user.role);
+  const sp = await searchParams;
+  const params = classListParamsSchema.parse(sp);
+  const page = params.page ?? 1;
+  const list = await listClasses({ q: params.q, page });
+  const saved = typeof sp.saved === "string" ? SAVED[sp.saved] : undefined;
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={p.classesTitle} description={p.classesSubtitle} />
-      {!classes?.length ? (
-        <EmptyState icon={Users} title={messages.teacher.noClasses} />
+      <PageHeader
+        title={m.title}
+        description={isAdmin ? m.subtitleAdmin : m.subtitleTeacher}
+        actions={
+          isAdmin ? (
+            <Button asChild>
+              <Link href="/teacher/classes/new" data-testid="class-new">
+                <Plus aria-hidden />
+                {m.newClass}
+              </Link>
+            </Button>
+          ) : null
+        }
+      />
+
+      {saved ? (
+        <Alert variant="success" className="flex items-center gap-2" data-testid="class-saved">
+          <CheckCircle2 className="text-success size-4" aria-hidden />
+          {saved}
+        </Alert>
+      ) : null}
+
+      <form className="flex flex-wrap gap-2" role="search" action="/teacher/classes">
+        <label htmlFor="class-q" className="sr-only">
+          {messages.common.search}
+        </label>
+        <Input
+          id="class-q"
+          name="q"
+          defaultValue={params.q ?? ""}
+          placeholder={m.searchPlaceholder}
+          className="max-w-xs"
+          maxLength={100}
+        />
+        <Button type="submit" variant="outline">
+          <Search aria-hidden />
+          {messages.common.search}
+        </Button>
+        {params.q ? (
+          <Button asChild variant="ghost">
+            <Link href="/teacher/classes">{messages.common.reset}</Link>
+          </Button>
+        ) : null}
+      </form>
+
+      {list.total === 0 ? (
+        params.q ? (
+          <EmptyState
+            icon={Search}
+            title={messages.common.noResults}
+            description={messages.common.noResultsHint}
+          />
+        ) : (
+          <EmptyState
+            icon={Users}
+            title={m.empty}
+            description={isAdmin ? m.emptyHintAdmin : m.emptyHintTeacher}
+          />
+        )
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {classes.map((c) => {
-            const names = c.class_students
-              .map((cs) => cs.profiles?.full_name)
-              .filter((n): n is string => Boolean(n))
-              .sort((a, b) => a.localeCompare(b, "uz"));
-            return (
-              <Card key={c.id} className="transition-shadow hover:shadow-md">
-                <CardHeader>
-                  <CardTitle className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-2">
-                      <Users className="text-primary size-4" aria-hidden />
-                      {c.name}
-                    </span>
-                    <Badge variant="primary">
-                      {names.length} {messages.teacher.students}
-                    </Badge>
-                  </CardTitle>
-                  <CardDescription>{c.academic_year}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {names.length === 0 ? (
-                    <p className="text-muted-foreground text-sm">{messages.teacher.noStudents}</p>
-                  ) : (
-                    <ul className="flex max-h-48 flex-col gap-1 overflow-y-auto text-sm">
-                      {names.map((n, i) => (
-                        <li key={`${n}-${i}`} className="truncate">
-                          {n}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
+        <Card className="py-2">
+          <CardContent className="px-2">
+            <Table data-testid="classes-table">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{m.colName}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{m.colYear}</TableHead>
+                  <TableHead className="hidden md:table-cell">{m.colTeacher}</TableHead>
+                  <TableHead>{m.colStudents}</TableHead>
+                  {isAdmin ? <TableHead className="text-right">{m.colActions}</TableHead> : null}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {list.rows.map((c) => (
+                  <TableRow key={c.id} data-testid="class-row">
+                    <TableCell className="font-medium">
+                      <Link
+                        href={`/teacher/students?class=${c.id}`}
+                        className="hover:underline"
+                        title={m.viewStudents}
+                      >
+                        {c.name}
+                      </Link>
+                      {c.grade ? (
+                        <span className="text-muted-foreground ml-2 text-xs">
+                          {c.grade}-{m.colGrade.toLowerCase()}
+                        </span>
+                      ) : null}
+                      <span className="text-muted-foreground block text-xs sm:hidden">
+                        {c.academicYear}
+                      </span>
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">{c.academicYear}</TableCell>
+                    <TableCell className="hidden md:table-cell">
+                      {c.teacherName ?? <span className="text-muted-foreground">—</span>}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="primary">{c.students}</Badge>
+                    </TableCell>
+                    {isAdmin ? (
+                      <TableCell className="text-right">
+                        <Button asChild variant="ghost" size="sm">
+                          <Link
+                            href={`/teacher/classes/${c.id}`}
+                            aria-label={`${messages.common.edit}: ${c.name}`}
+                          >
+                            <Pencil aria-hidden />
+                            <span className="hidden sm:inline">{messages.common.edit}</span>
+                          </Link>
+                        </Button>
+                      </TableCell>
+                    ) : null}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       )}
+
+      <Pagination
+        page={page}
+        pageSize={CLASSES_PAGE_SIZE}
+        total={list.total}
+        basePath="/teacher/classes"
+        params={{ q: params.q }}
+      />
     </div>
   );
 }

@@ -169,7 +169,7 @@ export type Database = {
           {
             foreignKeyName: "class_students_student_id_fkey";
             columns: ["student_id"];
-            isOneToOne: false;
+            isOneToOne: true;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
@@ -789,6 +789,8 @@ export type Database = {
           created_at: string;
           updated_at: string;
           deleted_at: string | null;
+          first_name: string | null;
+          last_name: string | null;
         };
         Insert: {
           id?: string;
@@ -800,6 +802,8 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           deleted_at?: string | null;
+          first_name?: string | null;
+          last_name?: string | null;
         };
         Update: {
           id?: string;
@@ -811,6 +815,8 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           deleted_at?: string | null;
+          first_name?: string | null;
+          last_name?: string | null;
         };
         Relationships: [
           {
@@ -1058,6 +1064,57 @@ export type Database = {
           },
         ];
       };
+      student_import_batches: {
+        Row: {
+          id: string;
+          organization_id: string;
+          created_by: string;
+          status: string;
+          total: number;
+          created: number;
+          error: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          organization_id: string;
+          created_by: string;
+          status?: string;
+          total?: number;
+          created?: number;
+          error?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          created_by?: string;
+          status?: string;
+          total?: number;
+          created?: number;
+          error?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "student_import_batches_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "student_import_batches_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       subjects: {
         Row: {
           id: string;
@@ -1108,6 +1165,10 @@ export type Database = {
         Args: { p_keys: string[] };
         Returns: string | null;
       };
+      create_students: {
+        Args: { p_actor: string; p_org: string; p_rows: Json };
+        Returns: number;
+      };
       dashboard_student: {
         Args: Record<PropertyKey, never>;
         Returns: Json;
@@ -1119,6 +1180,20 @@ export type Database = {
       grade_attempt: {
         Args: { p_attempt_id: string };
         Returns: Database["public"]["Tables"]["exam_results"]["Row"];
+      };
+      list_classes: {
+        Args: { p_search?: string; p_limit?: number; p_offset?: number };
+        Returns: Json;
+      };
+      list_students: {
+        Args: {
+          p_search?: string;
+          p_class?: string;
+          p_status?: string;
+          p_limit?: number;
+          p_offset?: number;
+        };
+        Returns: Json;
       };
       register_organization: {
         Args: {
@@ -1133,6 +1208,32 @@ export type Database = {
       resolve_login_email: {
         Args: { p_org_slug: string; p_login: string };
         Returns: string | null;
+      };
+      set_student_active: {
+        Args: { p_actor: string; p_student: string; p_active: boolean };
+        Returns: boolean;
+      };
+      soft_delete_class: {
+        Args: { p_actor: string; p_class: string };
+        Returns: boolean;
+      };
+      soft_delete_student: {
+        Args: { p_actor: string; p_student: string };
+        Returns: boolean;
+      };
+      taken_logins: {
+        Args: { p_org: string; p_logins: string[] };
+        Returns: string[];
+      };
+      update_student: {
+        Args: {
+          p_actor: string;
+          p_student: string;
+          p_first_name: string;
+          p_last_name: string;
+          p_class: string;
+        };
+        Returns: Json;
       };
     };
     Enums: {

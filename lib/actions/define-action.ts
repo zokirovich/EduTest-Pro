@@ -9,7 +9,7 @@ import { getRateLimiter } from "@/lib/rate-limit/server";
 
 import { createDefineAction, type RequestMeta } from "./create-define-action";
 
-async function getRequestMeta(): Promise<RequestMeta> {
+export async function getRequestMeta(): Promise<RequestMeta> {
   const h = await headers();
   const forwarded = h.get("x-forwarded-for");
   const ip = forwarded?.split(",")[0]?.trim() || h.get("x-real-ip") || null;
