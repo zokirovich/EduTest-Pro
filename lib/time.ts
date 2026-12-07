@@ -61,3 +61,43 @@ export function currentAcademicYear(now: Date = new Date()): string {
   const start = month >= 9 ? year : year - 1;
   return `${start}-${start + 1}`;
 }
+
+const inputPartsFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: APP_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+function wallClock(date: Date): { y: number; mo: number; d: number; h: number; mi: number } {
+  const parts = inputPartsFormatter.formatToParts(date);
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((p) => p.type === type)?.value);
+  return { y: get("year"), mo: get("month"), d: get("day"), h: get("hour"), mi: get("minute") };
+}
+
+/** UTC vaqt → `<input type="datetime-local">` qiymati Toshkent vaqtida: "2026-12-10T09:00". */
+export function isoToTashkentInput(value: Date | string | number): string {
+  const w = wallClock(toDate(value));
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${w.y}-${p(w.mo)}-${p(w.d)}T${p(w.h)}:${p(w.mi)}`;
+}
+
+/**
+ * `<input type="datetime-local">` qiymati (Toshkent vaqti) → ISO (UTC). Noto'g'ri bo'lsa null.
+ * Zona siljishi Intl orqali hisoblanadi (qo'lda "+5" yozilmagan).
+ */
+export function tashkentInputToIso(value: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::00)?$/.exec(value.trim());
+  if (!m) return null;
+  const [y, mo, d, h, mi] = m.slice(1).map(Number) as [number, number, number, number, number];
+  const guess = Date.UTC(y, mo - 1, d, h, mi);
+  const w = wallClock(new Date(guess));
+  const offset = Date.UTC(w.y, w.mo - 1, w.d, w.h, w.mi) - guess;
+  const result = new Date(guess - offset);
+  // 31-fevral kabi mavjud bo'lmagan sanalar qaytib bir xil bo'lmaydi
+  return isoToTashkentInput(result) === value.trim().slice(0, 16) ? result.toISOString() : null;
+}

@@ -1,3 +1,4 @@
+import { sweepStaleE2E } from "./cleanup";
 import {
   adminClient,
   LOCAL_IP_KEYS,
@@ -14,6 +15,17 @@ import {
  */
 export default async function globalSetup() {
   const admin = adminClient();
+
+  // Avvalgi uzilgan/yiqilgan ishga tushirishlar qoldiqlari (1 soatdan eski E2E tashkilotlari va
+  // yetim E2E hisoblari). Faqat E2E naqshiga mos yozuvlarga tegiladi.
+  const swept = await sweepStaleE2E(admin);
+  if (swept.orgs || swept.users) {
+    console.warn(
+      `[e2e setup] eski E2E qoldiqlari tozalandi: ${swept.orgs} tashkilot, ${swept.users} yetim hisob`,
+    );
+  }
+  for (const p of swept.problems) console.warn(`[e2e setup] tozalashda muammo: ${p}`);
+
   const suffix = randomSuffix();
   const orgSlug = `e2e-${suffix}`;
 

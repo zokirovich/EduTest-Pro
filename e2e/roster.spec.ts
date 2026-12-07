@@ -14,7 +14,8 @@ import { login } from "./support/helpers";
  *    noto'g'ri sinf) alohida ko'rsatiladi, login/parollar Excel'da yuklab olinadi;
  *  - faolsizlantirish, soft delete, eksportda formula-injection himoyasi, audit log.
  */
-test.describe.configure({ mode: "serial" });
+// Uzoq ishga tushirishning oxirida dev server sekinlashadi (kompilyatsiya 10–20 s) — yetarli vaqt
+test.describe.configure({ mode: "serial", timeout: 300_000 });
 
 let s: E2EState;
 test.beforeAll(() => {
@@ -157,6 +158,8 @@ test("30 ta o'quvchi Excel'dan import qilinadi; xatoli qatorlar alohida ko'rsati
   page,
   browser,
 }, testInfo) => {
+  // 30 ta auth hisobi + qayta urinishlar: sekin/beqaror internetda import 1–3 daqiqa davom etishi mumkin
+  test.setTimeout(420_000);
   const firstNames = ["Ali", "Vali", "G'ani", "Madina", "O'g'iloy"];
   const valid = Array.from({ length: 30 }, (_, i) => [
     "Importov",
@@ -209,7 +212,11 @@ test("30 ta o'quvchi Excel'dan import qilinadi; xatoli qatorlar alohida ko'rsati
 
   await page.getByTestId("import-confirm").click();
   const done = page.getByTestId("import-done");
-  await expect(done).toBeVisible({ timeout: 90_000 });
+  const commitError = page.getByTestId("import-commit-error");
+  // Natija yoki xato — qaysi biri birinchi chiqsa; xato bo'lsa matni bilan darhol yiqiladi
+  await expect(done.or(commitError)).toBeVisible({ timeout: 240_000 });
+  if (await commitError.isVisible())
+    throw new Error(`Import xatosi: ${await commitError.innerText()}`);
   await expect(done).toContainText("30 ta o'quvchi qo'shildi");
   await expect(page.getByTestId("import-credentials").locator("tbody tr")).toHaveCount(30);
 

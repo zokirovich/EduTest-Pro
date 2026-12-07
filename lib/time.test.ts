@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { t } from "./i18n";
-import { formatDateTime, formatDuration } from "./time";
+import { formatDateTime, formatDuration, isoToTashkentInput, tashkentInputToIso } from "./time";
 
 describe("time", () => {
   it("UTC vaqtni Toshkent (UTC+5) bo'yicha ko'rsatadi", () => {
@@ -36,5 +36,22 @@ describe("currentAcademicYear", () => {
     // 31-avgust 20:00 UTC = 1-sentyabr 01:00 Toshkent → yangi yil
     expect(currentAcademicYear(new Date("2027-08-31T20:00:00Z"))).toBe("2027-2028");
     expect(currentAcademicYear(new Date("2027-08-31T18:00:00Z"))).toBe("2026-2027");
+  });
+});
+
+describe("datetime-local (Toshkent)", () => {
+  it("Toshkent mahalliy vaqti UTC'ga o'tkaziladi (UTC+5)", () => {
+    expect(tashkentInputToIso("2026-12-10T09:00")).toBe("2026-12-10T04:00:00.000Z");
+    expect(tashkentInputToIso("2027-01-01T03:30")).toBe("2026-12-31T22:30:00.000Z");
+  });
+  it("UTC → input qiymati (orqaga o'tkazish)", () => {
+    expect(isoToTashkentInput("2026-12-10T04:00:00Z")).toBe("2026-12-10T09:00");
+    expect(isoToTashkentInput("2026-12-31T22:30:00Z")).toBe("2027-01-01T03:30");
+  });
+  it("noto'g'ri yoki mavjud bo'lmagan sana — null", () => {
+    expect(tashkentInputToIso("")).toBeNull();
+    expect(tashkentInputToIso("2026-02-30T10:00")).toBeNull();
+    expect(tashkentInputToIso("2026-12-10 09:00")).toBeNull();
+    expect(tashkentInputToIso("bugun")).toBeNull();
   });
 });

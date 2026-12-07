@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 
 import { ExamStatusBadge } from "@/components/exam-status-badge";
+import { effectiveExamStatus } from "@/features/exams/status";
 import { PageHeader } from "@/components/page-header";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -43,7 +44,9 @@ export default async function StudentExamPage({ params }: { params: Promise<{ ex
       <PageHeader
         title={exam.title}
         description={exam.description ?? undefined}
-        actions={<ExamStatusBadge status={exam.status} />}
+        actions={
+          <ExamStatusBadge status={effectiveExamStatus(exam.status, exam.start_at, exam.end_at)} />
+        }
       />
       <Card>
         <CardContent className="grid gap-3 sm:grid-cols-2">

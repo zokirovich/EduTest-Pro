@@ -329,16 +329,18 @@ begin
              'grade_attempt', 'auth_throttle_status', 'auth_throttle_hit', 'auth_throttle_reset',
              'resolve_login_email', 'register_organization', 'create_students', 'update_student',
              'set_student_active', 'soft_delete_student', 'taken_logins', 'soft_delete_class',
-             'ensure_subject', 'soft_delete_bank', 'question_in_use'])))
+             'ensure_subject', 'soft_delete_bank', 'question_in_use',
+             'sync_exam_statuses', 'start_exam_attempt', 'soft_delete_exam'])))
            and not coalesce(p.proconfig @> array['search_path=""'], false)$q$, 0);
-    r := r || pg_temp.run_check('tuzilma: loyihaning barcha SECURITY DEFINER funksiyalari topildi (37)', null, null,
+    r := r || pg_temp.run_check('tuzilma: loyihaning barcha SECURITY DEFINER funksiyalari topildi (40)', null, null,
       $q$select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
          where p.prosecdef
            and (n.nspname = 'private' or (n.nspname = 'public' and p.proname = any (array[
              'grade_attempt', 'auth_throttle_status', 'auth_throttle_hit', 'auth_throttle_reset',
              'resolve_login_email', 'register_organization', 'create_students', 'update_student',
              'set_student_active', 'soft_delete_student', 'taken_logins', 'soft_delete_class',
-             'ensure_subject', 'soft_delete_bank', 'question_in_use'])))$q$, 37);
+             'ensure_subject', 'soft_delete_bank', 'question_in_use',
+             'sync_exam_statuses', 'start_exam_attempt', 'soft_delete_exam'])))$q$, 40);
 
     ------------------------------------------------------------------
     -- 8. Autentifikatsiya yordamchilari (2-bosqich)

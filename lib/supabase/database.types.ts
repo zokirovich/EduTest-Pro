@@ -338,6 +338,42 @@ export type Database = {
           },
         ];
       };
+      exam_question_usage: {
+        Row: {
+          exam_id: string;
+          question_id: string;
+          used_count: number;
+          updated_at: string;
+        };
+        Insert: {
+          exam_id: string;
+          question_id: string;
+          used_count?: number;
+          updated_at?: string;
+        };
+        Update: {
+          exam_id?: string;
+          question_id?: string;
+          used_count?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "exam_question_usage_exam_id_fkey";
+            columns: ["exam_id"];
+            isOneToOne: false;
+            referencedRelation: "exams";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "exam_question_usage_question_id_fkey";
+            columns: ["question_id"];
+            isOneToOne: false;
+            referencedRelation: "questions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       exam_results: {
         Row: {
           id: string;
@@ -444,6 +480,11 @@ export type Database = {
           created_at: string;
           updated_at: string;
           deleted_at: string | null;
+          question_points: number;
+          total_points: number | null;
+          result_visibility: string;
+          answers_visibility: string;
+          copied_from: string | null;
         };
         Insert: {
           id?: string;
@@ -467,6 +508,11 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           deleted_at?: string | null;
+          question_points?: number;
+          total_points?: number | null;
+          result_visibility?: string;
+          answers_visibility?: string;
+          copied_from?: string | null;
         };
         Update: {
           id?: string;
@@ -490,6 +536,11 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           deleted_at?: string | null;
+          question_points?: number;
+          total_points?: number | null;
+          result_visibility?: string;
+          answers_visibility?: string;
+          copied_from?: string | null;
         };
         Relationships: [
           {
@@ -498,6 +549,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "question_banks";
             referencedColumns: ["id", "organization_id"];
+          },
+          {
+            foreignKeyName: "exams_copied_from_fkey";
+            columns: ["copied_from"];
+            isOneToOne: false;
+            referencedRelation: "exams";
+            referencedColumns: ["id"];
           },
           {
             foreignKeyName: "exams_created_by_fkey";
@@ -1209,6 +1267,10 @@ export type Database = {
         Args: { p_job: string };
         Returns: Json;
       };
+      copy_exam: {
+        Args: { p_exam: string };
+        Returns: string;
+      };
       create_students: {
         Args: { p_actor: string; p_org: string; p_rows: Json };
         Returns: number;
@@ -1225,6 +1287,14 @@ export type Database = {
         Args: { p_org: string; p_name: string };
         Returns: string;
       };
+      exam_form_options: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      get_exam: {
+        Args: { p_exam: string };
+        Returns: Json;
+      };
       grade_attempt: {
         Args: { p_attempt_id: string };
         Returns: Database["public"]["Tables"]["exam_results"]["Row"];
@@ -1235,6 +1305,10 @@ export type Database = {
       };
       list_classes: {
         Args: { p_search?: string; p_limit?: number; p_offset?: number };
+        Returns: Json;
+      };
+      list_exams: {
+        Args: { p_status?: string; p_search?: string; p_limit?: number; p_offset?: number };
         Returns: Json;
       };
       list_questions: {
@@ -1277,8 +1351,16 @@ export type Database = {
         Args: { p_org_slug: string; p_login: string };
         Returns: string | null;
       };
+      save_exam: {
+        Args: { p_payload: Json; p_exam?: string };
+        Returns: string;
+      };
       save_question: {
         Args: { p_bank: string; p_payload: Json; p_question?: string };
+        Returns: string;
+      };
+      set_exam_status: {
+        Args: { p_exam: string; p_action: string };
         Returns: string;
       };
       set_student_active: {
@@ -1293,9 +1375,21 @@ export type Database = {
         Args: { p_actor: string; p_class: string };
         Returns: boolean;
       };
+      soft_delete_exam: {
+        Args: { p_exam: string };
+        Returns: boolean;
+      };
       soft_delete_student: {
         Args: { p_actor: string; p_student: string };
         Returns: boolean;
+      };
+      start_exam_attempt: {
+        Args: { p_exam: string };
+        Returns: Json;
+      };
+      sync_exam_statuses: {
+        Args: { p_exam?: string };
+        Returns: number;
       };
       taken_logins: {
         Args: { p_org: string; p_logins: string[] };

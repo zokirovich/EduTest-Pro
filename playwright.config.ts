@@ -16,8 +16,9 @@ export default defineConfig({
   retries: 0,
   reporter: process.env.CI ? "github" : "list",
   // Dev rejimda sahifa birinchi ochilganda kompilyatsiya qilinadi, Supabase (Frankfurt) bilan
-  // bir necha so'rov ham bor — birinchi kirish 20+ soniya olishi mumkin.
-  timeout: 120_000,
+  // bir necha so'rov ham bor — birinchi kirish 20+ soniya olishi mumkin. 30+ daqiqalik to'liq
+  // ishga tushirish oxirida sekin kompyuterda kompilyatsiya 20 s gacha cho'ziladi, shuning uchun 5 daqiqa.
+  timeout: 300_000,
   expect: { timeout: 45_000 },
   globalSetup: "./e2e/support/global-setup.ts",
   globalTeardown: "./e2e/support/global-teardown.ts",

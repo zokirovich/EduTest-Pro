@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 
 import type { Database } from "../../lib/supabase/database.types";
+import { supabaseFetch } from "../../lib/supabase/fetch-retry";
 
 /** E2E uchun yaratilgan foydalanuvchilar (har ishga tushishda yangi, oxirida o'chiriladi). */
 export type E2EUser = {
@@ -42,6 +43,8 @@ export function adminClient() {
   }
   return createClient<Database>(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
+    // Tarmoq uzilishida xavfsiz (idempotent) so'rovlar qayta uriniladi — ilova bilan bir xil siyosat
+    global: { fetch: supabaseFetch },
   });
 }
 

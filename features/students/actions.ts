@@ -12,7 +12,9 @@ import { messages } from "@/lib/i18n";
 import { parseCsv } from "@/lib/spreadsheet/csv";
 import { readXlsx, SpreadsheetError } from "@/lib/spreadsheet/xlsx";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { createAuthUsersAll, deleteAuthUsers } from "@/lib/supabase/auth-users";
 import type { Json } from "@/lib/supabase/database.types";
+import { isTransientPgResult, retryTransient, writeVerified } from "@/lib/supabase/transient";
 
 import {
   rowsFromTable,
@@ -81,29 +83,12 @@ function mapStudentRpcError(error: RpcError, where: string): never {
   throw new Error(`${where}: ${error?.code || error?.message || "unknown"}`);
 }
 
-/** Bir vaqtda ko'pi bilan `limit` ta vazifa (Supabase Auth API'ni ortiqcha yuklamaslik uchun). */
-async function mapLimit<T, R>(
-  items: readonly T[],
-  limit: number,
-  fn: (item: T) => Promise<R>,
-): Promise<R[]> {
-  const out = new Array<R>(items.length);
-  let next = 0;
-  async function worker() {
-    while (next < items.length) {
-      const i = next++;
-      out[i] = await fn(items[i]!);
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-  return out;
-}
-
 type CreatedAuthUser = { login: string; userId: string; password: string };
 
 /**
- * Auth foydalanuvchilarini yaratadi. Birortasi muvaffaqiyatsiz bo'lsa — yaratilganlarini
- * o'chirib (kompensatsiya), xato qaytaradi: bazada "yarim" import qolmaydi.
+ * Auth foydalanuvchilarini "hammasi yoki hech biri" tarzida yaratadi (`lib/supabase/auth-users`):
+ * ID lar oldindan yaratiladi — tarmoq uzilib qayta urinilsa ham ikki nusxa yoki noma'lum hisob
+ * qolmaydi; birortasi yaratilmasa, yaratilganlari o'chiriladi (kompensatsiya ham qayta urinadi).
  */
 async function createAuthUsers(
   admin: Admin,
@@ -113,50 +98,74 @@ async function createAuthUsers(
   | { ok: true; users: CreatedAuthUser[] }
   | { ok: false; login: string; exists: boolean; detail: string }
 > {
-  const results = await mapLimit(rows, 5, async (r) => {
-    const password = generateTemporaryPassword();
-    const { data, error } = await admin.auth.admin.createUser({
-      email: syntheticEmail(r.login, slug),
-      password,
-      email_confirm: true,
-      user_metadata: { full_name: r.fullName },
-    });
-    if (error || !data.user) {
-      const exists = error?.code === "email_exists" || /already/i.test(error?.message ?? "");
-      return {
-        ok: false as const,
-        login: r.login,
-        exists,
-        detail: error?.code || error?.message || "unknown",
-      };
-    }
-    return { ok: true as const, login: r.login, userId: data.user.id, password };
-  });
-
-  const failed = results.find((r) => !r.ok);
-  const created = results.filter((r): r is Extract<(typeof results)[number], { ok: true }> => r.ok);
-  if (failed && !failed.ok) {
-    await deleteAuthUsers(
-      admin,
-      created.map((c) => c.userId),
-    );
-    return { ok: false, login: failed.login, exists: failed.exists, detail: failed.detail };
+  const planned = rows.map((r) => ({
+    login: r.login,
+    id: crypto.randomUUID(),
+    email: syntheticEmail(r.login, slug),
+    password: generateTemporaryPassword(),
+    userMetadata: { full_name: r.fullName },
+  }));
+  const res = await createAuthUsersAll(admin.auth.admin, planned);
+  if (!res.ok) {
+    logOrphans(res.orphans);
+    return { ok: false, login: planned[res.index]!.login, exists: res.exists, detail: res.detail };
   }
   return {
     ok: true,
-    users: created.map(({ login, userId, password }) => ({ login, userId, password })),
+    users: planned.map((p, i) => ({
+      login: p.login,
+      userId: res.userIds[i]!,
+      password: p.password,
+    })),
   };
 }
 
-async function deleteAuthUsers(admin: Admin, ids: readonly string[]) {
-  await mapLimit(ids, 5, async (id) => {
-    const { error } = await admin.auth.admin.deleteUser(id);
-    if (error)
-      console.error("[students] kompensatsiya: auth foydalanuvchisi o'chirilmadi", {
-        id,
-        code: error.code,
-      });
-  });
+/** Kompensatsiya: auth hisoblari o'chiriladi (profil/a'zolik/sinf CASCADE bilan ketadi). */
+async function removeAuthUsers(admin: Admin, ids: readonly string[]) {
+  logOrphans(await deleteAuthUsers(admin.auth.admin, ids));
+}
+
+function logOrphans(ids: readonly string[]) {
+  if (ids.length > 0) {
+    console.error("[students] kompensatsiya: auth hisoblari o'chirilmadi (yetim qoldi)", {
+      count: ids.length,
+      ids,
+    });
+  }
+}
+
+type StudentRpcRow = {
+  user_id: string;
+  login: string;
+  first_name: string;
+  last_name: string;
+  class_id: string;
+};
+
+/**
+ * Profil + a'zolik + sinf — bitta tranzaksiya (`create_students`). Bu RPC idempotent emas, shuning
+ * uchun javob yo'qolsa natija profillar mavjudligi bo'yicha aniqlanadi: yozilgan bo'lsa qayta
+ * yuborilmaydi, yozilmagan bo'lsa qayta yuboriladi (`writeVerified`).
+ */
+async function createStudentProfiles(
+  admin: Admin,
+  actorId: string,
+  organizationId: string,
+  rows: StudentRpcRow[],
+) {
+  const ids = rows.map((r) => r.user_id);
+  return writeVerified(
+    () => admin.rpc("create_students", { p_actor: actorId, p_org: organizationId, p_rows: rows }),
+    async () => {
+      const { count, error } = await admin
+        .from("profiles")
+        .select("id", { count: "exact", head: true })
+        .in("id", ids);
+      if (error || count === null) return null;
+      if (count === ids.length) return true;
+      return count === 0 ? false : null;
+    },
+  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -229,22 +238,18 @@ const createStudent = defineAction({
     }
     const created = auth.users[0]!;
 
-    const { error } = await admin.rpc("create_students", {
-      p_actor: user.id,
-      p_org: user.organizationId,
-      p_rows: [
-        {
-          user_id: created.userId,
-          login: input.login,
-          first_name: input.firstName,
-          last_name: input.lastName,
-          class_id: input.classId,
-        },
-      ],
-    });
-    if (error) {
-      await deleteAuthUsers(admin, [created.userId]);
-      mapStudentRpcError(error, "create_students");
+    const write = await createStudentProfiles(admin, user.id, user.organizationId, [
+      {
+        user_id: created.userId,
+        login: input.login,
+        first_name: input.firstName,
+        last_name: input.lastName,
+        class_id: input.classId,
+      },
+    ]);
+    if (!write.applied) {
+      await removeAuthUsers(admin, [created.userId]);
+      mapStudentRpcError(write.result.error, "create_students");
     }
 
     revalidatePath("/teacher/students");
@@ -485,8 +490,10 @@ export type ImportResult = {
  * Tasdiqlangan qatorlarni saqlash:
  *  1. Idempotentlik: batchId (mijoz kaliti) bilan partiya yoziladi — ikkinchi so'rov CONFLICT oladi.
  *  2. Qatorlar serverda QAYTA tekshiriladi (mijozdan kelgan "to'g'ri" belgiga ishonilmaydi).
- *  3. Auth foydalanuvchilari yaratiladi; xato bo'lsa — yaratilganlari o'chiriladi.
- *  4. Profil + a'zolik + sinf — BITTA tranzaksiyada (create_students RPC); xato bo'lsa auth o'chiriladi.
+ *  3. Auth foydalanuvchilari yaratiladi (ID oldindan — tarmoq uzilishida qayta urinish xavfsiz);
+ *     xato bo'lsa — yaratilganlari o'chiriladi.
+ *  4. Profil + a'zolik + sinf — BITTA tranzaksiyada (create_students RPC; javob yo'qolsa natija
+ *     tekshiriladi); xato bo'lsa auth o'chiriladi.
  *  5. Login/parollar Excel fayl sifatida faqat shu javobda qaytadi (hech qayerda saqlanmaydi).
  */
 const commitImport = defineAction({
@@ -500,15 +507,25 @@ const commitImport = defineAction({
   }): Promise<ImportResult & { batchId: string; classIds: string[] }> => {
     const admin = createSupabaseAdminClient();
 
-    const { error: batchError } = await admin.from("student_import_batches").insert({
+    const batchRow = {
       id: input.batchId,
       organization_id: user.organizationId,
       created_by: user.id,
       total: input.rows.length,
-    });
-    if (batchError?.code === "23505") throw new ActionError("CONFLICT", im.alreadyDone);
-    if (batchError)
+    };
+    const { result: batchRes, uncertain: batchUncertain } = await retryTransient(
+      () => admin.from("student_import_batches").insert(batchRow),
+      isTransientPgResult,
+    );
+    const batchError = batchRes.error;
+    // 23505 — shu kalit bilan partiya bor: ikkinchi so'rov. Istisno: o'z urinishimiz noma'lum tugagan
+    // bo'lsa, partiyani o'sha urinish yozgan — davom etamiz (ikki marta yaratishdan auth email va
+    // login noyobligi baribir himoya qiladi).
+    if (batchError?.code === "23505" && !batchUncertain)
+      throw new ActionError("CONFLICT", im.alreadyDone);
+    if (batchError && batchError.code !== "23505") {
       throw new Error(`student_import_batches: ${batchError.code || batchError.message}`);
+    }
 
     const finish = (status: "completed" | "failed", created: number, error?: string) =>
       admin
@@ -536,24 +553,27 @@ const commitImport = defineAction({
       }
 
       const byLogin = new Map(auth.users.map((u) => [u.login, u]));
-      const { error } = await admin.rpc("create_students", {
-        p_actor: user.id,
-        p_org: user.organizationId,
-        p_rows: valid.map((r) => ({
+      const write = await createStudentProfiles(
+        admin,
+        user.id,
+        user.organizationId,
+        valid.map((r) => ({
           user_id: byLogin.get(r.login)!.userId,
           login: r.login,
           first_name: r.firstName,
           last_name: r.lastName,
           class_id: r.classId,
         })),
-      });
-      if (error) {
-        await deleteAuthUsers(
+      );
+      if (!write.applied) {
+        // Yozilmagan (yoki holati noma'lum): auth hisoblari o'chiriladi — yozilgan bo'lsa profillar ham CASCADE bilan ketadi.
+        await removeAuthUsers(
           admin,
           auth.users.map((u) => u.userId),
         );
-        if (error.code === "23505") throw new ActionError("BUSINESS_RULE", im.changed);
-        mapStudentRpcError(error, "create_students");
+        if (write.result.error?.code === "23505")
+          throw new ActionError("BUSINESS_RULE", im.changed);
+        mapStudentRpcError(write.result.error, "create_students");
       }
 
       const credentials = valid.map((r) => ({
