@@ -60,7 +60,7 @@ export type ClassDetail = {
 };
 
 export async function getClass(classId: string): Promise<ClassDetail | null> {
-  if (!z.uuid().safeParse(classId).success) return null;
+  if (!z.guid().safeParse(classId).success) return null;
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("classes")

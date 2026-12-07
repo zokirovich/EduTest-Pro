@@ -29,11 +29,11 @@ const localDateTime = z
     return iso;
   });
 
-const uuidList = (max: number) => z.array(z.uuid()).max(max).default([]);
+const uuidList = (max: number) => z.array(z.guid()).max(max).default([]);
 
 export const examFormSchema = z
   .object({
-    examId: z.uuid().nullish(),
+    examId: z.guid().nullish(),
     title: z
       .string({ error: em.titleRequired })
       .trim()
@@ -46,10 +46,10 @@ export const examFormSchema = z
       .nullish()
       .transform((v) => v || null),
     subjectId: z
-      .union([z.uuid(), z.literal("")])
+      .union([z.guid(), z.literal("")])
       .nullish()
       .transform((v) => v || null),
-    bankId: z.uuid({ error: em.bankRequired }),
+    bankId: z.guid({ error: em.bankRequired }),
     questionCount: z.coerce.number().int().min(1).max(500),
     questionPoints: z.coerce.number().positive().max(100).multipleOf(0.01),
     durationMinutes: z.coerce.number().int().min(1).max(600),
@@ -78,10 +78,10 @@ export const examFormSchema = z
 export type ExamFormInput = z.input<typeof examFormSchema>;
 export type ExamFormValues = z.output<typeof examFormSchema>;
 
-export const examIdSchema = z.object({ examId: z.uuid() });
+export const examIdSchema = z.object({ examId: z.guid() });
 export type ExamIdInput = z.input<typeof examIdSchema>;
 
-export const examStatusSchema = z.object({ examId: z.uuid(), action: z.enum(EXAM_STATUS_ACTIONS) });
+export const examStatusSchema = z.object({ examId: z.guid(), action: z.enum(EXAM_STATUS_ACTIONS) });
 export type ExamStatusInput = z.input<typeof examStatusSchema>;
 
 export const examListParamsSchema = z.object({

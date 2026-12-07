@@ -9,6 +9,8 @@ import { SelectField } from "@/components/select-field";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { messages } from "@/lib/i18n";
+import { submitWithoutReset } from "@/lib/submit-without-reset";
+import { useHydrated } from "@/lib/use-hydrated";
 
 import { createStudentFormAction, type CreateStudentState } from "../actions";
 import { CredentialBox } from "./credential-box";
@@ -31,6 +33,7 @@ function CreateForm({
     createStudentFormAction,
     null,
   );
+  const hydrated = useHydrated();
   const [values, setValues] = useState({
     lastName: "",
     firstName: "",
@@ -67,57 +70,65 @@ function CreateForm({
     setValues((v) => ({ ...v, [k]: e.target.value }));
 
   return (
-    <form action={formAction} className="flex flex-col gap-4" noValidate data-testid="student-form">
-      {errors ? <Alert variant="destructive">{errors.message}</Alert> : null}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FormField
-          name="lastName"
-          label={sm.lastName}
-          value={values.lastName}
-          onChange={set("lastName")}
-          autoComplete="off"
-          maxLength={100}
-          required
-          autoFocus
-          errors={fe.lastName}
+    <form
+      onSubmit={submitWithoutReset(formAction)}
+      className="flex flex-col gap-4"
+      noValidate
+      data-testid="student-form"
+      data-ready={hydrated ? "true" : "false"}
+    >
+      <fieldset disabled={!hydrated} className="contents">
+        {errors ? <Alert variant="destructive">{errors.message}</Alert> : null}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField
+            name="lastName"
+            label={sm.lastName}
+            value={values.lastName}
+            onChange={set("lastName")}
+            autoComplete="off"
+            maxLength={100}
+            required
+            autoFocus
+            errors={fe.lastName}
+          />
+          <FormField
+            name="firstName"
+            label={sm.firstName}
+            value={values.firstName}
+            onChange={set("firstName")}
+            autoComplete="off"
+            maxLength={100}
+            required
+            errors={fe.firstName}
+          />
+        </div>
+        <LoginInput
+          value={values.login}
+          onChange={(login) => setValues((v) => ({ ...v, login }))}
+          errors={fe.login}
         />
-        <FormField
-          name="firstName"
-          label={sm.firstName}
-          value={values.firstName}
-          onChange={set("firstName")}
-          autoComplete="off"
-          maxLength={100}
+        <SelectField
+          name="classId"
+          label={sm.class}
+          value={values.classId}
+          onChange={set("classId")}
           required
-          errors={fe.firstName}
-        />
-      </div>
-      <LoginInput
-        value={values.login}
-        onChange={(login) => setValues((v) => ({ ...v, login }))}
-        errors={fe.login}
-      />
-      <SelectField
-        name="classId"
-        label={sm.class}
-        value={values.classId}
-        onChange={set("classId")}
-        required
-        errors={fe.classId}
-      >
-        <option value="">{sm.selectClass}</option>
-        {classes.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.name} ({c.academicYear})
-          </option>
-        ))}
-      </SelectField>
-      <div>
-        <Button type="submit" disabled={pending} data-testid="student-submit">
-          {pending ? <Loader2 className="animate-spin" aria-hidden /> : <UserPlus aria-hidden />}
-          {pending ? sm.creating : sm.create}
-        </Button>
-      </div>
+          errors={fe.classId}
+        >
+          <option value="">{sm.selectClass}</option>
+          {classes.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name} ({c.academicYear})
+            </option>
+          ))}
+        </SelectField>
+        <div>
+          <Button type="submit" disabled={pending} data-testid="student-submit">
+            {pending ? <Loader2 className="animate-spin" aria-hidden /> : <UserPlus aria-hidden />}
+            {pending ? sm.creating : sm.create}
+          </Button>
+        </div>
+      </fieldset>
     </form>
   );
 }

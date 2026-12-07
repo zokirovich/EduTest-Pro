@@ -28,7 +28,7 @@ export const loginField = z
     error: "Login: 3–32 ta lotin kichik harf, raqam, nuqta, _ yoki - (harf/raqam bilan boshlanadi)",
   });
 
-const uuid = (message: string) => z.uuid({ error: message });
+const uuid = (message: string) => z.guid({ error: message });
 
 export const createStudentSchema = z.object({
   lastName: nameField("Familiya"),
@@ -76,7 +76,7 @@ export type CommitImportInput = z.input<typeof commitImportSchema>;
 /** Ro'yxat filtrlari (URL search params). */
 export const studentListParamsSchema = z.object({
   q: z.string().trim().max(100).optional().catch(undefined),
-  class: z.uuid().optional().catch(undefined),
+  class: z.guid().optional().catch(undefined),
   status: z.enum(["all", "active", "inactive"]).optional().catch(undefined),
   page: z.coerce.number().int().min(1).max(10_000).optional().catch(undefined),
 });

@@ -22,7 +22,7 @@ const d = messages.dashboard;
 export default async function StudentExamPage({ params }: { params: Promise<{ examId: string }> }) {
   await requireUser(["student"]);
   const { examId } = await params;
-  if (!z.uuid().safeParse(examId).success) notFound();
+  if (!z.guid().safeParse(examId).success) notFound();
 
   // RLS: faqat shu o'quvchiga tayinlangan (qoralama bo'lmagan) imtihon ko'rinadi.
   const supabase = await createSupabaseServerClient();

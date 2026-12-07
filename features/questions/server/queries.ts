@@ -44,7 +44,7 @@ export type BankDetail = {
 };
 
 export async function getBank(bankId: string): Promise<BankDetail | null> {
-  if (!z.uuid().safeParse(bankId).success) return null;
+  if (!z.guid().safeParse(bankId).success) return null;
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("question_banks")
@@ -105,7 +105,7 @@ export async function listQuestions(
 }
 
 export async function getQuestion(bankId: string, questionId: string): Promise<QuestionRow | null> {
-  if (!z.uuid().safeParse(questionId).success) return null;
+  if (!z.guid().safeParse(questionId).success) return null;
   const supabase = await createSupabaseServerClient();
   const { data: q, error } = await supabase
     .from("questions")
@@ -240,7 +240,7 @@ export async function getImportJob(
   bankId: string,
   jobId: string,
 ): Promise<{ job: ImportJob; items: ImportItem[] } | null> {
-  if (!z.uuid().safeParse(jobId).success) return null;
+  if (!z.guid().safeParse(jobId).success) return null;
   const supabase = await createSupabaseServerClient();
   const { data: job, error } = await supabase
     .from("import_jobs")

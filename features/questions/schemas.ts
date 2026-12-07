@@ -12,7 +12,7 @@ import {
   QUESTION_TYPES,
 } from "./import/types";
 
-const uuid = (message: string) => z.uuid({ error: message });
+const uuid = (message: string) => z.guid({ error: message });
 const optionalText = (max: number, label: string) =>
   z.preprocess(
     (v) => (typeof v === "string" && v.trim() === "" ? null : v),
@@ -118,7 +118,7 @@ export const BULK_ACTIONS = ["delete", "difficulty", "points", "topic"] as const
 export const bulkQuestionsSchema = z
   .object({
     bankId: uuid("Bank topilmadi"),
-    ids: z.array(z.uuid()).min(1, { error: "Savollarni tanlang" }).max(500),
+    ids: z.array(z.guid()).min(1, { error: "Savollarni tanlang" }).max(500),
     action: z.enum(BULK_ACTIONS),
     value: z.string().trim().max(200).optional(),
   })

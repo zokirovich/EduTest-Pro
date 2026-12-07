@@ -74,7 +74,7 @@ function firstRel<T>(rel: T | T[] | null | undefined): T | null {
 }
 
 export async function getStudent(studentId: string): Promise<StudentDetail | null> {
-  if (!z.uuid().safeParse(studentId).success) return null;
+  if (!z.guid().safeParse(studentId).success) return null;
   const supabase = await createSupabaseServerClient();
   // RLS: o'qituvchi o'z sinfidan tashqaridagi o'quvchini ko'rmaydi → null → 404.
   const { data, error } = await supabase

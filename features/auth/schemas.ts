@@ -88,6 +88,6 @@ export const changePasswordSchema = z
 export type ChangePasswordInput = z.input<typeof changePasswordSchema>;
 
 export const resetStudentPasswordSchema = z.object({
-  studentId: z.uuid({ error: "O'quvchi noto'g'ri tanlangan" }),
+  studentId: z.guid({ error: "O'quvchi noto'g'ri tanlangan" }),
 });
 export type ResetStudentPasswordInput = z.input<typeof resetStudentPasswordSchema>;

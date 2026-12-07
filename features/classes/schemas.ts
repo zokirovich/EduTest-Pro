@@ -22,7 +22,7 @@ const academicYear = z
 /** Formadan bo'sh satr keladi — "tanlanmagan" degani. */
 const optionalUuid = z.preprocess(
   (v) => (v === "" || v === null ? undefined : v),
-  z.uuid({ error: "Noto'g'ri tanlov" }).optional(),
+  z.guid({ error: "Noto'g'ri tanlov" }).optional(),
 );
 
 const grade = z.preprocess(
@@ -50,12 +50,12 @@ export const createClassSchema = z.object(classFields);
 export type CreateClassInput = z.input<typeof createClassSchema>;
 
 export const updateClassSchema = z.object({
-  classId: z.uuid({ error: "Sinf topilmadi" }),
+  classId: z.guid({ error: "Sinf topilmadi" }),
   ...classFields,
 });
 export type UpdateClassInput = z.input<typeof updateClassSchema>;
 
-export const classIdSchema = z.object({ classId: z.uuid({ error: "Sinf topilmadi" }) });
+export const classIdSchema = z.object({ classId: z.guid({ error: "Sinf topilmadi" }) });
 export type ClassIdInput = z.input<typeof classIdSchema>;
 
 export const classListParamsSchema = z.object({

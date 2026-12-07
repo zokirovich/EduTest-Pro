@@ -92,7 +92,7 @@ export type ExamDetail = z.infer<typeof examDetail>;
 
 /** RLS ostida: boshqarish huquqi bo'lmasa (yoki o'chirilgan bo'lsa) — null. */
 export async function getExam(examId: string): Promise<ExamDetail | null> {
-  if (!z.uuid().safeParse(examId).success) return null;
+  if (!z.guid().safeParse(examId).success) return null;
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("get_exam", { p_exam: examId });
   if (error) throw new Error(`get_exam: ${error.code} ${error.message}`);
