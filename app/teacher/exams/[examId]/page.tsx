@@ -121,6 +121,7 @@ export default async function ExamPage({
             <Row label={em.passPercent}>{exam.passPercent}%</Row>
             <Row label={em.shuffleQuestions}>{exam.shuffleQuestions ? em.yes : em.no}</Row>
             <Row label={em.shuffleOptions}>{exam.shuffleOptions ? em.yes : em.no}</Row>
+            <Row label={em.antiCheat}>{exam.antiCheat ? em.yes : em.no}</Row>
             <Row label={em.resultVisibility}>
               {em.resultVisibilityOptions[exam.resultVisibility]}
             </Row>
@@ -192,6 +193,18 @@ export default async function ExamPage({
               <Row label={em.statsSpread}>
                 {s.minUsed ?? 0} – {s.maxUsed ?? 0}
               </Row>
+              <Row label={em.statsInProgress}>{s.inProgress}</Row>
+              <Row label={em.statsFinished}>
+                {s.finished}
+                {s.autoSubmitted > 0
+                  ? ` (${em.statsAutoSubmitted.replace("{n}", String(s.autoSubmitted))})`
+                  : ""}
+              </Row>
+              {exam.antiCheat ? (
+                <Row label={em.statsFocusFlagged}>
+                  <span data-testid="exam-focus-flagged">{s.focusFlagged}</span>
+                </Row>
+              ) : null}
             </dl>
           )}
         </CardContent>

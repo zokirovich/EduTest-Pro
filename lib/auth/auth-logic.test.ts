@@ -127,6 +127,19 @@ describe("marshrut himoyasi", () => {
     expect(resolveRouteAccess("/student", owner)).toEqual({ type: "redirect", to: "/teacher" });
   });
 
+  it("imtihon oynasi (/exam) faqat o'quvchiga, parol almashtirilgandan keyin", () => {
+    expect(resolveRouteAccess("/exam/abc", student)).toEqual({ type: "allow" });
+    expect(resolveRouteAccess("/exam/abc", teacher)).toEqual({ type: "redirect", to: "/teacher" });
+    expect(resolveRouteAccess("/exam/abc", null)).toEqual({
+      type: "redirect",
+      to: "/login?next=%2Fexam%2Fabc",
+    });
+    expect(resolveRouteAccess("/exam/abc", fresh)).toEqual({
+      type: "redirect",
+      to: CHANGE_PASSWORD_PATH,
+    });
+  });
+
   it("prefiksga o'xshash yo'l himoyalangan deb hisoblanmaydi", () => {
     expect(resolveRouteAccess("/teachers-info", null)).toEqual({ type: "allow" });
   });

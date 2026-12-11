@@ -71,6 +71,7 @@ const examDetail = z.object({
   maxAttempts: num,
   shuffleQuestions: z.boolean(),
   shuffleOptions: z.boolean(),
+  antiCheat: z.boolean(),
   passPercent: num,
   resultVisibility: z.enum(RESULT_VISIBILITY),
   answersVisibility: z.enum(ANSWERS_VISIBILITY),
@@ -86,6 +87,10 @@ const examDetail = z.object({
     questionsUsed: num,
     minUsed: num.nullable(),
     maxUsed: num.nullable(),
+    inProgress: num,
+    finished: num,
+    autoSubmitted: num,
+    focusFlagged: num,
   }),
 });
 export type ExamDetail = z.infer<typeof examDetail>;

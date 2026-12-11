@@ -44,6 +44,7 @@ type FormValue = {
   passPercent: string;
   shuffleQuestions: boolean;
   shuffleOptions: boolean;
+  antiCheat: boolean;
   resultVisibility: ResultVisibility;
   answersVisibility: AnswersVisibility;
   classIds: string[];
@@ -65,6 +66,7 @@ function initialValue(exam: ExamDetail | null | undefined): FormValue {
     passPercent: String(exam?.passPercent ?? 0),
     shuffleQuestions: exam?.shuffleQuestions ?? true,
     shuffleOptions: exam?.shuffleOptions ?? true,
+    antiCheat: exam?.antiCheat ?? false,
     resultVisibility: exam?.resultVisibility ?? "full",
     answersVisibility: exam?.answersVisibility ?? "never",
     classIds: exam?.classes.map((c) => c.id) ?? [],
@@ -163,6 +165,7 @@ export function ExamForm({
         passPercent: v.passPercent,
         shuffleQuestions: v.shuffleQuestions,
         shuffleOptions: v.shuffleOptions,
+        antiCheat: v.antiCheat,
         resultVisibility: v.resultVisibility,
         answersVisibility: v.answersVisibility,
         classIds: v.classIds,
@@ -323,6 +326,19 @@ export function ExamForm({
                 onChange={(e) => set("shuffleOptions", e.target.checked)}
               />
               {em.shuffleOptions}
+            </label>
+            <label className="flex items-start gap-2 text-sm sm:col-span-3">
+              <input
+                type="checkbox"
+                className="mt-0.5 size-4"
+                checked={v.antiCheat}
+                onChange={(e) => set("antiCheat", e.target.checked)}
+                data-testid="exam-anti-cheat"
+              />
+              <span>
+                {em.antiCheat}
+                <span className="text-muted-foreground block text-xs">{em.antiCheatHint}</span>
+              </span>
             </label>
           </CardContent>
         </Card>

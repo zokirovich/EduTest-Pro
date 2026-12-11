@@ -143,7 +143,7 @@ test.describe("o'quvchi dashboardi", () => {
     // status kodini emas, sahifa MAZMUNINI tekshiramiz: imtihon ma'lumoti chiqmasligi shart.
     await page.goto(`/student/exams/${s.orgId}`); // mavjud bo'lmagan imtihon
     await expect(page.getByRole("heading", { name: "Sahifa topilmadi" })).toBeVisible();
-    await expect(page.getByTestId("exam-coming-soon")).toHaveCount(0);
+    await expect(page.getByTestId("exam-info")).toHaveCount(0);
     await expect(page.getByText("E2E faol imtihon")).toHaveCount(0);
   });
 });

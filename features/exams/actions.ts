@@ -74,6 +74,7 @@ const saveExam = defineAction({
         passPercent: input.passPercent,
         shuffleQuestions: input.shuffleQuestions,
         shuffleOptions: input.shuffleOptions,
+        antiCheat: input.antiCheat,
         resultVisibility: input.resultVisibility,
         answersVisibility: input.answersVisibility,
         classIds: input.classIds,

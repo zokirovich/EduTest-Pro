@@ -7,6 +7,41 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      attempt_events: {
+        Row: {
+          id: string;
+          attempt_id: string;
+          type: string;
+          idempotency_key: string | null;
+          client_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          attempt_id: string;
+          type: string;
+          idempotency_key?: string | null;
+          client_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          attempt_id?: string;
+          type?: string;
+          idempotency_key?: string | null;
+          client_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "attempt_events_attempt_id_fkey";
+            columns: ["attempt_id"];
+            isOneToOne: false;
+            referencedRelation: "exam_attempts";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       attempt_questions: {
         Row: {
           id: string;
@@ -290,6 +325,12 @@ export type Database = {
           max_score: number | null;
           created_at: string;
           updated_at: string;
+          active_session: string | null;
+          session_seen_at: string | null;
+          other_session_at: string | null;
+          last_heartbeat_at: string | null;
+          focus_lost_count: number;
+          auto_submitted: boolean;
         };
         Insert: {
           id?: string;
@@ -305,6 +346,12 @@ export type Database = {
           max_score?: number | null;
           created_at?: string;
           updated_at?: string;
+          active_session?: string | null;
+          session_seen_at?: string | null;
+          other_session_at?: string | null;
+          last_heartbeat_at?: string | null;
+          focus_lost_count?: number;
+          auto_submitted?: boolean;
         };
         Update: {
           id?: string;
@@ -320,6 +367,12 @@ export type Database = {
           max_score?: number | null;
           created_at?: string;
           updated_at?: string;
+          active_session?: string | null;
+          session_seen_at?: string | null;
+          other_session_at?: string | null;
+          last_heartbeat_at?: string | null;
+          focus_lost_count?: number;
+          auto_submitted?: boolean;
         };
         Relationships: [
           {
@@ -485,6 +538,7 @@ export type Database = {
           result_visibility: string;
           answers_visibility: string;
           copied_from: string | null;
+          anti_cheat: boolean;
         };
         Insert: {
           id?: string;
@@ -513,6 +567,7 @@ export type Database = {
           result_visibility?: string;
           answers_visibility?: string;
           copied_from?: string | null;
+          anti_cheat?: boolean;
         };
         Update: {
           id?: string;
@@ -541,6 +596,7 @@ export type Database = {
           result_visibility?: string;
           answers_visibility?: string;
           copied_from?: string | null;
+          anti_cheat?: boolean;
         };
         Relationships: [
           {
@@ -1118,6 +1174,8 @@ export type Database = {
           awarded_points: number | null;
           created_at: string;
           updated_at: string;
+          client_seq: number;
+          idempotency_key: string | null;
         };
         Insert: {
           id?: string;
@@ -1129,6 +1187,8 @@ export type Database = {
           awarded_points?: number | null;
           created_at?: string;
           updated_at?: string;
+          client_seq?: number;
+          idempotency_key?: string | null;
         };
         Update: {
           id?: string;
@@ -1140,6 +1200,8 @@ export type Database = {
           awarded_points?: number | null;
           created_at?: string;
           updated_at?: string;
+          client_seq?: number;
+          idempotency_key?: string | null;
         };
         Relationships: [
           {
@@ -1247,6 +1309,10 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      attempt_heartbeat: {
+        Args: { p_attempt: string; p_session: string };
+        Returns: Json;
+      };
       auth_throttle_hit: {
         Args: { p_key: string; p_max: number; p_window_seconds: number; p_lock_seconds: number };
         Returns: string | null;
@@ -1291,6 +1357,10 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: Json;
       };
+      get_attempt_state: {
+        Args: { p_attempt: string };
+        Returns: Json;
+      };
       get_exam: {
         Args: { p_exam: string };
         Returns: Json;
@@ -1333,6 +1403,15 @@ export type Database = {
         };
         Returns: Json;
       };
+      log_attempt_event: {
+        Args: {
+          p_attempt: string;
+          p_type: string;
+          p_idempotency_key: string;
+          p_client_at?: string;
+        };
+        Returns: Json;
+      };
       question_in_use: {
         Args: { p_question: string };
         Returns: boolean;
@@ -1350,6 +1429,15 @@ export type Database = {
       resolve_login_email: {
         Args: { p_org_slug: string; p_login: string };
         Returns: string | null;
+      };
+      save_answer: {
+        Args: {
+          p_attempt_question: string;
+          p_option: string;
+          p_client_seq: unknown;
+          p_idempotency_key: string;
+        };
+        Returns: Json;
       };
       save_exam: {
         Args: { p_payload: Json; p_exam?: string };
@@ -1385,6 +1473,10 @@ export type Database = {
       };
       start_exam_attempt: {
         Args: { p_exam: string };
+        Returns: Json;
+      };
+      submit_attempt: {
+        Args: { p_attempt: string };
         Returns: Json;
       };
       sync_exam_statuses: {

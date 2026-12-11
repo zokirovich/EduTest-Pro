@@ -21,6 +21,8 @@ export const PROTECTED_AREAS: readonly { prefix: string; roles: readonly Role[] 
   { prefix: "/admin", roles: ADMIN_ROLES },
   { prefix: "/teacher", roles: STAFF_ROLES },
   { prefix: "/student", roles: ["student"] },
+  // O'quvchi imtihon oynasi (chalg'ituvchi menyusiz alohida qobiq)
+  { prefix: "/exam", roles: ["student"] },
 ];
 
 const AUTH_PAGES = [LOGIN_PATH, REGISTER_PATH];

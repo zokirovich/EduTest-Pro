@@ -59,6 +59,7 @@ export const examFormSchema = z
     passPercent: z.coerce.number().min(0).max(100).default(0),
     shuffleQuestions: z.boolean().default(true),
     shuffleOptions: z.boolean().default(true),
+    antiCheat: z.boolean().default(false),
     resultVisibility: z.enum(RESULT_VISIBILITY).default("full"),
     answersVisibility: z.enum(ANSWERS_VISIBILITY).default("never"),
     classIds: uuidList(100),

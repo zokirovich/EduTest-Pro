@@ -43,14 +43,21 @@ Batafsil: [docs/database.md](docs/database.md) (ER diagramma, jadvallar, RLS mod
 Supabase Dashboard → **SQL Editor** → **New query** da quyidagi fayllarni **tartib bilan** bittadan
 qo'yib **Run** qiling:
 
-| #   | Fayl                                                 | Natija                                                        |
-| --- | ---------------------------------------------------- | ------------------------------------------------------------- |
-| 1   | `supabase/migrations/20261204000000_init.sql`        | 0-bosqich (allaqachon bajarilgan bo'lsa — o'tkazib yuboring)  |
-| 2   | `supabase/migrations/20261205000000_core_schema.sql` | 20 jadval, RLS, RPC                                           |
-| 2b  | `supabase/migrations/20261206000000_auth.sql`        | `Success` (kirish himoyasi, ro'yxatdan o'tish)                |
-| 2c  | `supabase/migrations/20261207000000_dashboards.sql`  | `Success` (dashboard funksiyalari, natija ko'rinishi qoidasi) |
-| 3   | `supabase/seed/seed.sql` _(ixtiyoriy, faqat demo)_   | jadval: 1 / 1 / 2 / 20 / 12 / 12                              |
-| 4   | `supabase/tests/rls_test.sql`                        | `109 / 109 o'tdi · ✅ HAMMASI YASHIL`                         |
+| #   | Fayl                                                         | Natija                                  |
+| --- | ------------------------------------------------------------ | --------------------------------------- |
+| 1   | `supabase/migrations/20261204000000_init.sql`                | 0-bosqich                               |
+| 2   | `supabase/migrations/20261205000000_core_schema.sql`         | 20 jadval, RLS, RPC                     |
+| 3   | `supabase/migrations/20261206000000_auth.sql`                | kirish himoyasi, ro'yxatdan o'tish      |
+| 4   | `supabase/migrations/20261207000000_dashboards.sql`          | dashboardlar, natija ko'rinishi qoidasi |
+| 5   | `supabase/migrations/20261208000000_roster.sql`              | sinflar va o'quvchilar                  |
+| 6   | `supabase/migrations/20261209000000_question_bank.sql`       | savollar banki                          |
+| 7   | `supabase/migrations/20261210000000_import_items_delete.sql` | import qatorlarini o'chirish            |
+| 8   | `supabase/migrations/20261211000000_exams.sql`               | imtihonlar va generator                 |
+| 9   | `supabase/migrations/20261212000000_exam_taking.sql`         | o'quvchi imtihon oynasi (7-bosqich)     |
+| —   | `supabase/seed/seed.sql` _(ixtiyoriy, faqat demo)_           | jadval: 1 / 1 / 2 / 20 / 12 / 12        |
+| T1  | `supabase/tests/rls_test.sql`                                | `225 / 225 o'tdi · ✅ HAMMASI YASHIL`   |
+| T2  | `supabase/tests/generator_test.sql`                          | `64 / 64 o'tdi · ✅ HAMMASI YASHIL`     |
+| T3  | `supabase/tests/exam_taking_test.sql`                        | `43 / 43 o'tdi · ✅ HAMMASI YASHIL`     |
 
 Supabase CLI bilan (ixtiyoriy):
 

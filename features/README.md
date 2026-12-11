@@ -22,7 +22,7 @@ features/<modul>/
 | `import`         | Word/Excel'dan savollarni import qilish             | 3       |
 | `exams`          | Imtihon yaratish, sozlamalar, jadval                | 4       |
 | `generator`      | Har o'quvchiga kriptografik tasodifiy variant       | 4       |
-| `attempts`       | Imtihon oynasi, javoblarni saqlash, server deadline | 5       |
+| `exam-taking`    | Imtihon oynasi, javoblarni saqlash, server deadline | 7 ✅    |
 | `grading`        | Serverda baholash                                   | 6       |
 | `results`        | Natijalar, o'quvchi kabineti                        | 7       |
 | `analytics`      | Statistika, grafiklar (Recharts)                    | 7       |
