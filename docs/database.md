@@ -101,6 +101,13 @@ erDiagram
     numeric score
     numeric max_score
     numeric percent
+    int correct_count
+    int wrong_count
+    int unanswered_count
+    int total_count
+    int time_spent_seconds
+    timestamptz submitted_at
+    bool auto_submitted
     bool passed
   }
 ```
@@ -175,9 +182,11 @@ classes, question_banks, questions, exams.
 
 ## RPC
 
-| Funksiya                           | Kim chaqiradi        | Vazifasi                                                                                                                                                                                                                                                         |
-| ---------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `public.grade_attempt(attempt_id)` | faqat `service_role` | Javoblarni kalit bilan solishtiradi, ballni snapshot'dagi qiymatdan oladi, `exam_results` yozadi. **Idempotent** (qayta chaqiruv mavjud natijani qaytaradi), `FOR UPDATE` qulf bilan. Tugamagan urinishni baholamaydi; muddati o'tganini `expired` deb baholaydi |
+| Funksiya                                | Kim chaqiradi                                      | Vazifasi                                                                                                                                                                                                                                                         |
+| --------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `public.grade_attempt(attempt_id)`      | faqat `service_role`                               | Javoblarni kalit bilan solishtiradi, ballni snapshot'dagi qiymatdan oladi, `exam_results` yozadi. **Idempotent** (qayta chaqiruv mavjud natijani qaytaradi), `FOR UPDATE` qulf bilan. Tugamagan urinishni baholamaydi; muddati o'tganini `expired` deb baholaydi |
+| `public.expire_overdue_attempts()`      | `service_role`, cron (`sync_exam_statuses` ichida) | Muddati o'tgan ochiq urinishlarni `expired` qilib darhol baholaydi (`FOR UPDATE SKIP LOCKED`)                                                                                                                                                                    |
+| `public.get_attempt_review(attempt_id)` | o'quvchi (faqat o'ziniki)                          | Topshirilgan urinish tahlili: tanlov — natija `full` bo'lsa; to'g'ri javob va izoh — `answers_visibility` (`after_submit` / `after_end`) ruxsat bersa                                                                                                            |
 
 ## Dashboard funksiyalari (3-bosqich)
 
@@ -196,6 +205,13 @@ classes, question_banks, questions, exams.
 
 Qoida `exam_results` va `student_answers` RLS'ida (`private.can_see_own_result`) amal qiladi.
 `exam_attempts.score/max_score` ustunlari mijozga umuman berilmaydi (ustun darajasidagi GRANT).
+
+### Baholash (8-bosqich)
+
+- Faqat `grade_attempt` yozadi: `exam_results` ga hech kim (o'quvchi ham, o'qituvchi ham) to'g'ridan-to'g'ri yoza olmaydi.
+- Hisob faqat snapshot (`attempt_questions.points`, `snapshot.options`) + `question_answer_keys` asosida; snapshot'da yo'q variant to'g'ri hisoblanmaydi.
+- `percent = score / max_score * 100`, `max_score = 0` bo'lsa `0`. `time_spent_seconds = min(submitted_at, deadline_at) − started_at`.
+- Imtihonda ishlatilgan savolning kaliti va variantlarini o'zgartirish/o'chirish trigger bilan taqiqlangan (`question_in_use`).
 
 ## Tekshirish
 

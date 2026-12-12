@@ -6,12 +6,15 @@ import { Card, CardContent } from "@/components/ui/card";
 import { messages, t } from "@/lib/i18n";
 import { formatDateTime } from "@/lib/time";
 
+import { formatDuration, formatPoints } from "../lib/result";
 import type { AttemptState } from "../schemas";
+import type { AttemptReview as Review } from "../server/review";
+import { AttemptReview } from "./attempt-review";
 
 const m = messages.examRoom;
 
 /** Topshirilgan urinish: savollar va javoblar endi yuborilmaydi; natija — o'qituvchi sozlamasi bo'yicha. */
-export function AttemptFinished({ state }: { state: AttemptState }) {
+export function AttemptFinished({ state, review }: { state: AttemptState; review: Review | null }) {
   const r = state.result;
   return (
     <main
@@ -46,7 +49,10 @@ export function AttemptFinished({ state }: { state: AttemptState }) {
           {r ? (
             <>
               <p className="text-3xl font-bold" data-testid="attempt-score">
-                {t("examRoom.resultScore", { score: r.score, max: r.maxScore })}
+                {t("examRoom.resultScore", {
+                  score: formatPoints(r.score),
+                  max: formatPoints(r.maxScore),
+                })}
                 <span className="text-muted-foreground ml-3 text-xl">
                   {t("examRoom.resultPercent", { percent: r.percent })}
                 </span>
@@ -54,8 +60,19 @@ export function AttemptFinished({ state }: { state: AttemptState }) {
               <p className={r.passed ? "text-success font-medium" : "text-destructive font-medium"}>
                 {r.passed ? m.resultPassed : m.resultFailed}
               </p>
+              <p className="text-muted-foreground flex flex-wrap gap-4 text-sm">
+                <span data-testid="attempt-total">
+                  {t("examRoom.resultTotal", { n: r.totalCount })}
+                </span>
+                <span data-testid="attempt-time-spent">
+                  {t("examRoom.resultTimeSpent", { time: formatDuration(r.timeSpentSeconds) })}
+                </span>
+              </p>
               {r.correct !== null ? (
-                <p className="text-muted-foreground flex flex-wrap gap-4 text-sm">
+                <p
+                  className="text-muted-foreground flex flex-wrap gap-4 text-sm"
+                  data-testid="attempt-counts"
+                >
                   <span>{t("examRoom.resultCorrect", { n: r.correct })}</span>
                   <span>{t("examRoom.resultWrong", { n: r.wrong ?? 0 })}</span>
                   <span>{t("examRoom.resultUnanswered", { n: r.unanswered ?? 0 })}</span>
@@ -69,6 +86,8 @@ export function AttemptFinished({ state }: { state: AttemptState }) {
           )}
         </CardContent>
       </Card>
+
+      {review ? <AttemptReview review={review} /> : null}
 
       <Button asChild variant="outline" className="h-11 w-fit self-center">
         <Link href="/student">

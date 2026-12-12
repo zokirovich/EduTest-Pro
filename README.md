@@ -54,10 +54,12 @@ qo'yib **Run** qiling:
 | 7   | `supabase/migrations/20261210000000_import_items_delete.sql` | import qatorlarini o'chirish            |
 | 8   | `supabase/migrations/20261211000000_exams.sql`               | imtihonlar va generator                 |
 | 9   | `supabase/migrations/20261212000000_exam_taking.sql`         | o'quvchi imtihon oynasi (7-bosqich)     |
+| 10  | `supabase/migrations/20261213000000_grading.sql`             | avtomatik baholash (8-bosqich)          |
 | —   | `supabase/seed/seed.sql` _(ixtiyoriy, faqat demo)_           | jadval: 1 / 1 / 2 / 20 / 12 / 12        |
 | T1  | `supabase/tests/rls_test.sql`                                | `225 / 225 o'tdi · ✅ HAMMASI YASHIL`   |
 | T2  | `supabase/tests/generator_test.sql`                          | `64 / 64 o'tdi · ✅ HAMMASI YASHIL`     |
 | T3  | `supabase/tests/exam_taking_test.sql`                        | `43 / 43 o'tdi · ✅ HAMMASI YASHIL`     |
+| T4  | `supabase/tests/grading_test.sql`                            | `43 / 43 o'tdi · ✅ HAMMASI YASHIL`     |
 
 Supabase CLI bilan (ixtiyoriy):
 

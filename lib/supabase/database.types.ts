@@ -444,6 +444,10 @@ export type Database = {
           graded_at: string;
           created_at: string;
           updated_at: string;
+          total_count: number;
+          time_spent_seconds: number;
+          submitted_at: string;
+          auto_submitted: boolean;
         };
         Insert: {
           id?: string;
@@ -461,6 +465,10 @@ export type Database = {
           graded_at?: string;
           created_at?: string;
           updated_at?: string;
+          total_count: number;
+          time_spent_seconds: number;
+          submitted_at: string;
+          auto_submitted?: boolean;
         };
         Update: {
           id?: string;
@@ -478,6 +486,10 @@ export type Database = {
           graded_at?: string;
           created_at?: string;
           updated_at?: string;
+          total_count?: number;
+          time_spent_seconds?: number;
+          submitted_at?: string;
+          auto_submitted?: boolean;
         };
         Relationships: [
           {
@@ -1355,6 +1367,14 @@ export type Database = {
       };
       exam_form_options: {
         Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      expire_overdue_attempts: {
+        Args: { p_exam?: string };
+        Returns: number;
+      };
+      get_attempt_review: {
+        Args: { p_attempt: string };
         Returns: Json;
       };
       get_attempt_state: {

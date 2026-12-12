@@ -6,11 +6,15 @@ import { z } from "zod";
 
 const id = (error: string) => z.guid({ error });
 
-export const startExamSchema = z.object({ examId: id("Imtihon topilmadi") });
+/*
+ * Barcha so'rov sxemalari QAT'IY (strictObject): mijoz qo'shimcha maydon yuborsa (masalan, soxta
+ * "score", "isCorrect", "percent") so'rov butunlay rad etiladi — ball faqat serverda hisoblanadi.
+ */
+export const startExamSchema = z.strictObject({ examId: id("Imtihon topilmadi") });
 
-export const attemptIdSchema = z.object({ attemptId: id("Urinish topilmadi") });
+export const attemptIdSchema = z.strictObject({ attemptId: id("Urinish topilmadi") });
 
-export const saveAnswerSchema = z.object({
+export const saveAnswerSchema = z.strictObject({
   attemptId: id("Urinish topilmadi"),
   attemptQuestionId: id("Savol topilmadi"),
   optionId: id("Variant noto'g'ri").nullable(),
@@ -19,12 +23,12 @@ export const saveAnswerSchema = z.object({
 });
 export type SaveAnswerInput = z.input<typeof saveAnswerSchema>;
 
-export const heartbeatSchema = z.object({
+export const heartbeatSchema = z.strictObject({
   attemptId: id("Urinish topilmadi"),
   sessionId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/, { error: "Sessiya noto'g'ri" }),
 });
 
-export const focusEventSchema = z.object({
+export const focusEventSchema = z.strictObject({
   attemptId: id("Urinish topilmadi"),
   idempotencyKey: id("Kalit noto'g'ri"),
   clientAt: z.iso.datetime({ offset: true }).optional(),
@@ -70,6 +74,8 @@ export const attemptStateSchema = z.object({
       correct: num.nullable(),
       wrong: num.nullable(),
       unanswered: num.nullable(),
+      totalCount: num,
+      timeSpentSeconds: num,
     })
     .nullable(),
   questions: z.array(questionSchema),

@@ -17,6 +17,7 @@ import { requireUser } from "@/lib/auth/guard";
 import { STAFF_ROLES } from "@/lib/auth/types";
 import { messages } from "@/lib/i18n";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formatDuration } from "@/features/exam-taking/lib/result";
 import { formatDateTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: messages.pages.resultsTitle };
@@ -31,7 +32,9 @@ export default async function ResultsPage() {
   // RLS: faqat o'z imtihonlari natijalari (admin — tashkilot).
   const { data: results, error } = await supabase
     .from("exam_results")
-    .select("id, score, max_score, percent, passed, graded_at, exams(title), profiles(full_name)")
+    .select(
+      "id, score, max_score, percent, passed, graded_at, correct_count, total_count, time_spent_seconds, auto_submitted, exams(title), profiles(full_name)",
+    )
     .order("graded_at", { ascending: false })
     .limit(100);
   if (error) throw new Error(`exam_results: ${error.code}`);
@@ -50,7 +53,9 @@ export default async function ResultsPage() {
                   <TableHead>{p.colStudent}</TableHead>
                   <TableHead>{p.colExam}</TableHead>
                   <TableHead>{p.colScore}</TableHead>
+                  <TableHead>{p.colCounts}</TableHead>
                   <TableHead>{p.colPercent}</TableHead>
+                  <TableHead>{p.colTimeSpent}</TableHead>
                   <TableHead>{p.colDate}</TableHead>
                 </TableRow>
               </TableHeader>
@@ -62,10 +67,21 @@ export default async function ResultsPage() {
                     <TableCell className="tabular-nums">
                       {r.score} / {r.max_score}
                     </TableCell>
+                    <TableCell className="tabular-nums" data-testid="result-counts">
+                      {r.correct_count} / {r.total_count}
+                    </TableCell>
                     <TableCell>
                       <Badge variant={r.passed ? "success" : "danger"}>
                         {Number(r.percent).toFixed(1)}% · {r.passed ? d.passed : d.failed}
                       </Badge>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      {formatDuration(r.time_spent_seconds)}
+                      {r.auto_submitted ? (
+                        <Badge variant="warning" className="ml-2" data-testid="result-auto">
+                          {p.autoSubmittedBadge}
+                        </Badge>
+                      ) : null}
                     </TableCell>
                     <TableCell className="text-muted-foreground whitespace-nowrap">
                       {formatDateTime(r.graded_at)}
