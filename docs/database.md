@@ -206,6 +206,19 @@ classes, question_banks, questions, exams.
 Qoida `exam_results` va `student_answers` RLS'ida (`private.can_see_own_result`) amal qiladi.
 `exam_attempts.score/max_score` ustunlari mijozga umuman berilmaydi (ustun darajasidagi GRANT).
 
+### Natijalar va analitika (9-bosqich)
+
+| Funksiya                                 | Kim                                                     | Vazifasi                                                                                                                                  |
+| ---------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `public.teacher_results(params)`         | o'qituvchi/admin (SECURITY DEFINER + `can_manage_exam`) | Server-side sahifalash (≤ 1000), qidiruv, filtr (imtihon, sinf, holat), saralash, min/max/o'rtacha. Noto'g'ri parametr standartga tushadi |
+| `public.teacher_results_filters()`       | o'qituvchi/admin                                        | Filtr variantlari: boshqariladigan imtihonlar va sinflar                                                                                  |
+| `public.teacher_attempt_detail(attempt)` | o'qituvchi/admin                                        | Har savol: matn, o'quvchi javobi, to'g'ri javob, natija, izoh, savol vaqti                                                                |
+| `public.exam_item_analysis(exam)`        | o'qituvchi/admin                                        | Qiyinlik p, diskriminatsiya D (yuqori/past 27%), distraktorlar (jami/yuqori/past)                                                         |
+| `public.mark_notifications_read(ids)`    | har kim (faqat o'ziniki)                                | O'qildi deb belgilash, idempotent                                                                                                         |
+
+- `attempt_questions.time_spent_seconds` — savolga sarflangan taxminiy vaqt (heartbeat `p_dwell`, MAX bilan, o'tgan vaqtdan oshmaydi). Ballga ta'sir qilmaydi.
+- `notifications.link`, `notifications.dedupe_key` (`user_id + dedupe_key` noyob): `exam_completed` — imtihon holati `completed` ga o'tganda (trigger), `exam_reminder` — boshlanishidan ≤ 60 daqiqa oldin (cron, `sync_exam_statuses`).
+
 ### Baholash (8-bosqich)
 
 - Faqat `grade_attempt` yozadi: `exam_results` ga hech kim (o'quvchi ham, o'qituvchi ham) to'g'ridan-to'g'ri yoza olmaydi.

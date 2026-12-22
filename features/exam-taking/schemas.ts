@@ -26,6 +26,11 @@ export type SaveAnswerInput = z.input<typeof saveAnswerSchema>;
 export const heartbeatSchema = z.strictObject({
   attemptId: id("Urinish topilmadi"),
   sessionId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/, { error: "Sessiya noto'g'ri" }),
+  /** Savolga sarflangan JAMI soniyalar (faqat analitika; server MAX bilan, o'tgan vaqtgacha cheklaydi). */
+  dwell: z
+    .record(z.guid(), z.number().int().min(0).max(86_400))
+    .refine((v) => Object.keys(v).length <= 500, { error: "Juda ko'p savol" })
+    .optional(),
 });
 
 export const focusEventSchema = z.strictObject({

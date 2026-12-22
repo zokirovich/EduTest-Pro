@@ -1,4 +1,4 @@
-import { ArrowLeft, CheckCircle2, Info } from "lucide-react";
+import { ArrowLeft, ChartColumn, CheckCircle2, Info, Trophy } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -85,6 +85,23 @@ export default async function ExamPage({
       ) : null}
 
       <ExamActions examId={exam.id} status={exam.status} hasAttempts={s.attempts > 0} />
+
+      {s.attempts > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link href={`/teacher/results?exam=${exam.id}`} data-testid="exam-results-link">
+              <Trophy aria-hidden />
+              {messages.results.title}
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href={`/teacher/exams/${exam.id}/analysis`} data-testid="exam-analysis-link">
+              <ChartColumn aria-hidden />
+              {messages.analysis.title}
+            </Link>
+          </Button>
+        </div>
+      ) : null}
 
       {exam.status === "scheduled" || exam.status === "active" ? (
         <Alert variant="info" className="flex gap-2">

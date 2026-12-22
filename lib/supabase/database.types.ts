@@ -52,6 +52,7 @@ export type Database = {
           snapshot: Json;
           created_at: string;
           updated_at: string;
+          time_spent_seconds: number;
         };
         Insert: {
           id?: string;
@@ -62,6 +63,7 @@ export type Database = {
           snapshot: Json;
           created_at?: string;
           updated_at?: string;
+          time_spent_seconds?: number;
         };
         Update: {
           id?: string;
@@ -72,6 +74,7 @@ export type Database = {
           snapshot?: Json;
           created_at?: string;
           updated_at?: string;
+          time_spent_seconds?: number;
         };
         Relationships: [
           {
@@ -817,6 +820,8 @@ export type Database = {
           read_at: string | null;
           created_at: string;
           updated_at: string;
+          link: string | null;
+          dedupe_key: string | null;
         };
         Insert: {
           id?: string;
@@ -829,6 +834,8 @@ export type Database = {
           read_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          link?: string | null;
+          dedupe_key?: string | null;
         };
         Update: {
           id?: string;
@@ -841,6 +848,8 @@ export type Database = {
           read_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          link?: string | null;
+          dedupe_key?: string | null;
         };
         Relationships: [
           {
@@ -1322,7 +1331,7 @@ export type Database = {
     Views: { [_ in never]: never };
     Functions: {
       attempt_heartbeat: {
-        Args: { p_attempt: string; p_session: string };
+        Args: { p_attempt: string; p_session: string; p_dwell?: Json };
         Returns: Json;
       };
       auth_throttle_hit: {
@@ -1367,6 +1376,10 @@ export type Database = {
       };
       exam_form_options: {
         Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      exam_item_analysis: {
+        Args: { p_exam: string };
         Returns: Json;
       };
       expire_overdue_attempts: {
@@ -1431,6 +1444,10 @@ export type Database = {
           p_client_at?: string;
         };
         Returns: Json;
+      };
+      mark_notifications_read: {
+        Args: { p_ids?: string[] };
+        Returns: number;
       };
       question_in_use: {
         Args: { p_question: string };
@@ -1506,6 +1523,18 @@ export type Database = {
       taken_logins: {
         Args: { p_org: string; p_logins: string[] };
         Returns: string[];
+      };
+      teacher_attempt_detail: {
+        Args: { p_attempt: string };
+        Returns: Json;
+      };
+      teacher_results: {
+        Args: { p_params?: Json };
+        Returns: Json;
+      };
+      teacher_results_filters: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
       };
       update_student: {
         Args: {

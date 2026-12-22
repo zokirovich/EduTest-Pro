@@ -23,7 +23,7 @@ features/<modul>/
 | `exams`          | Imtihon yaratish, sozlamalar, jadval                     | 4       |
 | `generator`      | Har o'quvchiga kriptografik tasodifiy variant            | 4       |
 | `exam-taking`    | Imtihon oynasi, javoblarni saqlash, server deadline      | 7 ✅    |
-| `grading`        | Serverda baholash, natija tahlili (`exam-taking` ichida) | 8       |
-| `results`        | Natijalar, o'quvchi kabineti                             | 7       |
-| `analytics`      | Statistika, grafiklar (Recharts)                         | 7       |
+| `grading`        | Serverda baholash, natija tahlili (`exam-taking` ichida) | 8 ✅    |
+| `results`        | Natijalar paneli, eksport, item analysis (Recharts)      | 9 ✅    |
+| `notifications`  | In-app bildirishnomalar (yakunlandi, eslatma)            | 9 ✅    |
 | `settings`       | Tizim sozlamalari                                        | 8       |

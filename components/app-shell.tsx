@@ -6,6 +6,8 @@ import { DesktopSidebar, MobileNav } from "@/components/layout/sidebar-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { logoutAction } from "@/features/auth/actions";
+import { NotificationBell } from "@/features/notifications/components/notification-bell";
+import { myNotifications } from "@/features/notifications/server/queries";
 import type { SessionUser } from "@/lib/auth/types";
 import { messages } from "@/lib/i18n";
 import { navFor } from "@/lib/navigation";
@@ -28,7 +30,8 @@ export async function AppShell({
   user: SessionUser;
   children: React.ReactNode;
 }) {
-  const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
+  const [cookieStore, notifications] = await Promise.all([cookies(), myNotifications()]);
+  const theme = parseTheme(cookieStore.get(THEME_COOKIE)?.value);
   const items = navFor(user.role);
   const logout = (
     <form action={logoutAction}>
@@ -52,6 +55,7 @@ export async function AppShell({
           <div className="flex h-14 items-center gap-2 px-4 sm:px-6">
             <MobileNav items={items} footer={logout} />
             <div className="ml-auto flex items-center gap-1 sm:gap-2">
+              <NotificationBell items={notifications.items} unread={notifications.unread} />
               <ThemeToggle initial={theme} />
               <Button asChild variant="ghost" size="icon" title={messages.nav.changePassword}>
                 <Link href="/change-password" aria-label={messages.nav.changePassword}>

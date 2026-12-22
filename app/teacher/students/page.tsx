@@ -94,7 +94,9 @@ export default async function StudentsPage({
         </Alert>
       ) : null}
 
+      {/* key: filtrlar o'zgarganda (masalan "Tozalash") forma qayta yaratiladi — eski tanlovlar qolmaydi */}
       <form
+        key={`${params.q ?? ""}|${params.class ?? ""}|${params.status ?? ""}`}
         className="grid gap-2 sm:grid-cols-[1fr_auto_auto_auto] sm:items-center"
         role="search"
         action="/teacher/students"

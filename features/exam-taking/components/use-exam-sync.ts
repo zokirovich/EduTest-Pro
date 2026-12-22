@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { bestOffset, computeClockOffset, type ClockSample } from "../lib/clock";
+import { createDwellTracker, parseStoredDwell, type DwellTracker } from "../lib/dwell";
 import {
   answerKey,
   backoffMs,
@@ -113,6 +114,9 @@ export function useExamSync(initial: AttemptState, onClosed: (reason: CloseReaso
   const closedRef = useRef(false);
   const samplesRef = useRef<ClockSample[]>([]);
   const seqRef = useRef(createSeqGenerator());
+  const dwellRef = useRef<DwellTracker | null>(null);
+  const activeQuestionRef = useRef<string | null>(null);
+  const beatRef = useRef<() => Promise<void>>(async () => undefined);
   const onClosedRef = useRef(onClosed);
   useEffect(() => {
     onClosedRef.current = onClosed;
@@ -291,14 +295,65 @@ export function useExamSync(initial: AttemptState, onClosed: (reason: CloseReaso
     };
   }, [flush]);
 
+  // Savolga sarflangan vaqt (faqat analitika): oyna yashirin bo'lsa hisoblanmaydi, yangilanishda saqlanadi.
+  useEffect(() => {
+    const key = `edutest:exam-dwell:${attemptId}`;
+    let stored: string | null = null;
+    try {
+      stored = window.localStorage.getItem(key);
+    } catch {
+      stored = null;
+    }
+    const tracker = createDwellTracker(parseStoredDwell(stored));
+    tracker.setActive(activeQuestionRef.current);
+    tracker.setPaused(document.visibilityState !== "visible");
+    dwellRef.current = tracker;
+    const onVisibility = () => tracker.setPaused(document.visibilityState !== "visible");
+    const persist = () => {
+      try {
+        window.localStorage.setItem(key, JSON.stringify(tracker.rawMs()));
+      } catch {
+        /* xotira to'la/yopiq — vaqt faqat shu oynada hisoblanadi */
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", persist);
+    return () => {
+      persist();
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", persist);
+      dwellRef.current = null;
+    };
+  }, [attemptId]);
+
+  const setActiveQuestion = useCallback((attemptQuestionId: string | null) => {
+    activeQuestionRef.current = attemptQuestionId;
+    dwellRef.current?.setActive(attemptQuestionId);
+  }, []);
+
   // Heartbeat: darhol, keyin har 25 s va oyna qayta ko'ringanda
   useEffect(() => {
     const sessionId = sessionIdFor(attemptId);
     let stopped = false;
     const beat = async () => {
       if (stopped || closedRef.current) return;
+      const tracker = dwellRef.current;
+      const dwell = tracker ? tracker.seconds() : {};
+      if (tracker) {
+        try {
+          window.localStorage.setItem(
+            `edutest:exam-dwell:${attemptId}`,
+            JSON.stringify(tracker.rawMs()),
+          );
+        } catch {
+          /* e'tiborsiz */
+        }
+      }
       const sentAt = Date.now();
-      const res = await postJson(`${base}/heartbeat`, { sessionId });
+      const res = await postJson(
+        `${base}/heartbeat`,
+        Object.keys(dwell).length > 0 ? { sessionId, dwell } : { sessionId },
+      );
       const receivedAt = Date.now();
       const data = (
         res.json as {
@@ -324,6 +379,7 @@ export function useExamSync(initial: AttemptState, onClosed: (reason: CloseReaso
       if (data.status !== "in_progress") close("closed");
       else void flush();
     };
+    beatRef.current = beat;
     void beat();
     const timer = setInterval(() => void beat(), HEARTBEAT_MS);
     const onVisible = () => {
@@ -332,6 +388,7 @@ export function useExamSync(initial: AttemptState, onClosed: (reason: CloseReaso
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       stopped = true;
+      beatRef.current = async () => undefined;
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
@@ -382,5 +439,8 @@ export function useExamSync(initial: AttemptState, onClosed: (reason: CloseReaso
     recordFocusLost,
     flush,
     drain,
+    setActiveQuestion,
+    /** Topshirishdan oldin oxirgi savol vaqtlarini yuborish. */
+    beatNow: () => beatRef.current(),
   };
 }

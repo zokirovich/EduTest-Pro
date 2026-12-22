@@ -110,6 +110,10 @@ export function ExamRoom({ initial }: { initial: AttemptState }) {
     [sync.answers],
   );
   const current = questions[ui.index];
+  const { setActiveQuestion } = sync;
+  useEffect(() => {
+    setActiveQuestion(current?.id ?? null);
+  }, [current?.id, setActiveQuestion]);
   const disabled = !hydrated || !sync.ready || closed !== null || submitting;
 
   const goTo = useCallback(
@@ -183,13 +187,14 @@ export function ExamRoom({ initial }: { initial: AttemptState }) {
     };
   }, [closed, initial.antiCheat, recordFocusLost]);
 
-  const { drain } = sync;
+  const { drain, beatNow } = sync;
   const onExpire = useCallback(() => {
     // Vaqt tugadi: navbatni oxirgi marta yuborishga urinamiz, so'ng topshirish (server baribir yopadi)
     setClosed("time_up");
     setDialogOpen(false);
     void (async () => {
       await drain(5_000);
+      await beatNow();
       await fetch(`/api/attempts/${initial.attemptId}/submit`, {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -197,7 +202,7 @@ export function ExamRoom({ initial }: { initial: AttemptState }) {
       }).catch(() => null);
       router.refresh();
     })();
-  }, [drain, initial.attemptId, router]);
+  }, [beatNow, drain, initial.attemptId, router]);
 
   const submit = useCallback(async () => {
     setSubmitting(true);
@@ -208,6 +213,7 @@ export function ExamRoom({ initial }: { initial: AttemptState }) {
         setSubmitError(t("examRoom.pendingBlock", { n: Math.max(1, sync.queueSize) }));
         return;
       }
+      await beatNow();
       const res = await fetch(`/api/attempts/${initial.attemptId}/submit`, {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -223,7 +229,7 @@ export function ExamRoom({ initial }: { initial: AttemptState }) {
     } finally {
       setSubmitting(false);
     }
-  }, [drain, initial.attemptId, router, sync.queueSize]);
+  }, [beatNow, drain, initial.attemptId, router, sync.queueSize]);
 
   const onAnnounce = useCallback((text: string) => setAnnounce(text), []);
 

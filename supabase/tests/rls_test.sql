@@ -332,9 +332,11 @@ begin
              'ensure_subject', 'soft_delete_bank', 'question_in_use',
              'sync_exam_statuses', 'start_exam_attempt', 'soft_delete_exam',
              'get_attempt_state', 'save_answer', 'attempt_heartbeat', 'submit_attempt',
-             'log_attempt_event', 'get_attempt_review', 'expire_overdue_attempts'])))
+             'log_attempt_event', 'get_attempt_review', 'expire_overdue_attempts',
+             'teacher_results', 'teacher_results_filters', 'teacher_attempt_detail', 'exam_item_analysis',
+             'mark_notifications_read'])))
            and not coalesce(p.proconfig @> array['search_path=""'], false)$q$, 0);
-    r := r || pg_temp.run_check('tuzilma: loyihaning barcha SECURITY DEFINER funksiyalari topildi (48)', null, null,
+    r := r || pg_temp.run_check('tuzilma: loyihaning barcha SECURITY DEFINER funksiyalari topildi (56)', null, null,
       $q$select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
          where p.prosecdef
            and (n.nspname = 'private' or (n.nspname = 'public' and p.proname = any (array[
@@ -344,7 +346,9 @@ begin
              'ensure_subject', 'soft_delete_bank', 'question_in_use',
              'sync_exam_statuses', 'start_exam_attempt', 'soft_delete_exam',
              'get_attempt_state', 'save_answer', 'attempt_heartbeat', 'submit_attempt',
-             'log_attempt_event', 'get_attempt_review', 'expire_overdue_attempts'])))$q$, 48);
+             'log_attempt_event', 'get_attempt_review', 'expire_overdue_attempts',
+             'teacher_results', 'teacher_results_filters', 'teacher_attempt_detail', 'exam_item_analysis',
+             'mark_notifications_read'])))$q$, 56);
 
     ------------------------------------------------------------------
     -- 8. Autentifikatsiya yordamchilari (2-bosqich)

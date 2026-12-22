@@ -83,6 +83,7 @@ export const heartbeat = defineAction({
     const { data, error } = await supabase.rpc("attempt_heartbeat", {
       p_attempt: input.attemptId,
       p_session: input.sessionId,
+      p_dwell: input.dwell,
     });
     if (error) throw attemptRpcError(error, "attempt_heartbeat");
     return heartbeatResultSchema.parse(data);
