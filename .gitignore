@@ -17,6 +17,8 @@ blob-report/
 # uchun loglar endi dev serverni qayta yig'dirmaydi — bu yerda faqat git uchun.
 e2e-log.txt
 e2e-*.txt
+load-log.txt
+*-log.txt
 *.log
 *~
 
