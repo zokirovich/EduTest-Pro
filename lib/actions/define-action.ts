@@ -5,14 +5,35 @@ import { headers } from "next/headers";
 import { writeAuditLog } from "@/features/audit/server/write-audit-log";
 import { getSessionUser } from "@/lib/auth/session";
 import { secureToken } from "@/lib/crypto-random";
+import { serverEnv } from "@/lib/env/server";
+import { ipSource, resolveClientIp } from "@/lib/http/client-ip";
 import { getRateLimiter } from "@/lib/rate-limit/server";
 
 import { createDefineAction, type RequestMeta } from "./create-define-action";
 
+let warnedUnverifiedIp = false;
+
+/**
+ * So'rov ma'lumoti (audit va rate limit uchun). IP ishonchli manbadan olinadi — lib/http/client-ip.ts.
+ */
 export async function getRequestMeta(): Promise<RequestMeta> {
   const h = await headers();
-  const forwarded = h.get("x-forwarded-for");
-  const ip = forwarded?.split(",")[0]?.trim() || h.get("x-real-ip") || null;
+  const config = {
+    trustedHeader: serverEnv().TRUSTED_IP_HEADER,
+    onVercel: process.env.VERCEL === "1",
+  };
+  if (
+    !warnedUnverifiedIp &&
+    process.env.NODE_ENV === "production" &&
+    ipSource(config) === "forwarded-unverified"
+  ) {
+    warnedUnverifiedIp = true;
+    console.warn(
+      "[security] IP manzil x-forwarded-for dan olinmoqda — mijoz uni soxtalashtirishi mumkin. " +
+        "Vercel'dan tashqarida TRUSTED_IP_HEADER ni sozlang.",
+    );
+  }
+  const ip = resolveClientIp(h, config);
   return {
     ip,
     userAgent: h.get("user-agent"),

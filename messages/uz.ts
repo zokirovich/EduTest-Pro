@@ -140,6 +140,8 @@ export const uz = {
     submitChange: "Saqlash",
     errors: {
       invalidCredentials: "Login yoki parol noto'g'ri.",
+      authUnavailable:
+        "Server bilan aloqa yo'q. Parolingiz to'g'ri bo'lishi mumkin — internetni tekshirib, birozdan so'ng qayta urinib ko'ring.",
       locked:
         "Juda ko'p noto'g'ri urinish. Hisob vaqtincha bloklandi — {minutes} daqiqadan so'ng qayta urinib ko'ring.",
       orgRequired: "Login bilan kirish uchun maktab kodini kiriting.",

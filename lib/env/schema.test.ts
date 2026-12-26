@@ -45,6 +45,16 @@ describe("parseServerEnv", () => {
     expect(ok.UPSTASH_REDIS_REST_TOKEN).toBe("tok");
   });
 
+  it("TRUSTED_IP_HEADER: header nomi kichik harfga o'tadi, noto'g'ri qiymat rad etiladi", () => {
+    expect(
+      parseServerEnv({ ...valid, TRUSTED_IP_HEADER: " CF-Connecting-IP " }).TRUSTED_IP_HEADER,
+    ).toBe("cf-connecting-ip");
+    expect(parseServerEnv({ ...valid, TRUSTED_IP_HEADER: "" }).TRUSTED_IP_HEADER).toBeUndefined();
+    expect(() => parseServerEnv({ ...valid, TRUSTED_IP_HEADER: "x-real-ip: 1.2.3.4" })).toThrow(
+      /TRUSTED_IP_HEADER/,
+    );
+  });
+
   it("service role kaliti NEXT_PUBLIC_ ga qo'yilsa to'xtatadi", () => {
     expect(() =>
       parseServerEnv({ ...valid, NEXT_PUBLIC_LEAK: valid.SUPABASE_SERVICE_ROLE_KEY }),

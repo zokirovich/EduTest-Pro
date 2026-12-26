@@ -13,6 +13,7 @@ import {
 } from "@/lib/auth/identifier";
 import { passwordContainsIdentity } from "@/lib/auth/password";
 import { LOGIN_PATH, postLoginRedirect, ROLE_HOME } from "@/lib/auth/routes";
+import { signInWithRetry } from "@/lib/auth/sign-in";
 import { ROLES } from "@/lib/auth/types";
 import { messages } from "@/lib/i18n";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -105,12 +106,24 @@ const login = defineAction({
 
     // 3. Supabase Auth
     const supabase = await createSupabaseServerClient();
-    const { data: signIn, error: signInError } = await supabase.auth.signInWithPassword({
-      email,
-      password: input.password,
-    });
+    const signIn = await signInWithRetry<{ id: string }>(() =>
+      supabase.auth.signInWithPassword({ email, password: input.password }),
+    );
 
-    if (signInError || !signIn.user) {
+    // Tarmoq/shlyuz xatosi — noto'g'ri parol EMAS: urinish sanalmaydi, hisob bloklanmaydi.
+    if (signIn.kind === "unavailable") {
+      await writeAuditLog(
+        {
+          ...auditBase,
+          status: "error",
+          metadata: { reason: "auth_unavailable", key: idKey, attempts: signIn.attempts },
+        },
+        meta,
+      ).catch(() => undefined);
+      throw new ActionError("INTERNAL", m.errors.authUnavailable);
+    }
+
+    if (signIn.kind === "invalid") {
       const lockedUntil = await registerFailure(idKey, ipKey);
       await writeAuditLog(
         {
@@ -292,18 +305,19 @@ const changePassword = defineAction({
       });
     }
     if (!user.email) throw new Error("Foydalanuvchida auth email yo'q");
+    const email = user.email;
 
-    const idKey = `id:${user.email}`;
+    const idKey = `id:${email}`;
     const lock = await getActiveLock([idKey]);
     if (lock) throw new ActionError("RATE_LIMITED", lockedMessage(lock));
 
     // Joriy parolni qayta tekshirish (sessiya o'g'irlangan bo'lsa ham parolni almashtirib bo'lmasin)
     const supabase = await createSupabaseServerClient();
-    const { error: verifyError } = await supabase.auth.signInWithPassword({
-      email: user.email,
-      password: input.currentPassword,
-    });
-    if (verifyError) {
+    const verify = await signInWithRetry<{ id: string }>(() =>
+      supabase.auth.signInWithPassword({ email, password: input.currentPassword }),
+    );
+    if (verify.kind === "unavailable") throw new ActionError("INTERNAL", m.errors.authUnavailable);
+    if (verify.kind === "invalid") {
       const lockedUntil = await registerFailure(idKey, ipThrottleKey(meta.ip));
       if (lockedUntil) throw new ActionError("RATE_LIMITED", lockedMessage(lockedUntil));
       throw new ActionError("VALIDATION", m.errors.currentPasswordWrong, {

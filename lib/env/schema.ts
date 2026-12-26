@@ -42,6 +42,19 @@ export const serverEnvSchema = publicEnvSchema
     /** Skanerlangan PDF uchun OCR (ocr.space). Berilmasa — "OCR sozlanmagan" holati ko'rsatiladi. */
     OCR_SPACE_API_KEY: optionalString,
     /** ocr.space tili: "auto" (Engine 2, lotin), "eng", "rus" ... */
+    /**
+     * Mijoz IP manzili olinadigan ishonchli header (o'z proxy'ingiz qo'yadigan), masalan "cf-connecting-ip".
+     * Vercel'da shart emas (x-real-ip ishlatiladi). Batafsil: lib/http/client-ip.ts
+     */
+    TRUSTED_IP_HEADER: z.preprocess(
+      (v) => (typeof v === "string" ? emptyToUndefined(v.trim().toLowerCase()) : v),
+      z
+        .string()
+        .regex(/^[a-z0-9-]{2,64}$/, {
+          error: "TRUSTED_IP_HEADER faqat header nomi bo'lsin (masalan x-real-ip)",
+        })
+        .optional(),
+    ),
     OCR_SPACE_LANGUAGE: z.preprocess(
       emptyToUndefined,
       z
