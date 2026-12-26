@@ -1,9 +1,14 @@
 name: CI
 
+# Har push (main) va har pull request'da: tiplar, lint, unit testlar, build + client bundle'da maxfiy
+# kalit yo'qligi, SQL (RLS) testlari va E2E (Playwright). Uchala job ham yashil bo'lmasa —
+# main'ga merge qilinmaydi (GitHub'dagi qoida: docs/ci.md).
+
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -16,11 +21,11 @@ jobs:
   check:
     name: typecheck · lint · test · build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
-      # Build uchun soxta EMAS, balki formatga mos "joy egallovchi" qiymatlar:
-      # build vaqtida tarmoqqa so'rov yuborilmaydi (sahifalar dynamic).
-      # Haqiqiy kalitlar faqat Vercel muhitida saqlanadi.
+      # Build uchun formatga mos "joy egallovchi" qiymatlar: build vaqtida tarmoqqa so'rov yuborilmaydi
+      # (sahifalar dynamic). Haqiqiy kalitlar faqat Vercel va GitHub Secrets'da saqlanadi.
+      # Service role "kaliti" ham shu yerda — bundle tekshiruvi uni client fayllardan qidiradi.
       NEXT_PUBLIC_SUPABASE_URL: https://ci-placeholder.supabase.co
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-anon-key-placeholder-000000000000
       SUPABASE_SERVICE_ROLE_KEY: ci-service-key-placeholder-11111111111
@@ -47,5 +52,87 @@ jobs:
       - name: Unit testlar
         run: npm run test
 
-      - name: Build
-        run: npm run build
+      - name: Build va client bundle'da maxfiy kalit yo'qligi
+        run: npm run build:verify
+
+  sql:
+    name: SQL (RLS) testlari
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Migratsiyalar va SQL testlari (RLS, generator, imtihon, baholash, natijalar, audit)
+        run: bash scripts/sql-tests.sh
+
+  e2e:
+    name: E2E (Playwright)
+    needs: [check, sql]
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    # Bir vaqtda faqat bitta E2E: hammasi bitta test Supabase loyihasidan foydalanadi.
+    concurrency:
+      group: e2e-supabase
+      cancel-in-progress: false
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.E2E_SUPABASE_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      NEXT_TELEMETRY_DISABLED: "1"
+      HUSKY: "0"
+      CI: "true"
+    steps:
+      - name: E2E sirlari sozlanganini tekshirish
+        run: |
+          missing=""
+          [ -n "$NEXT_PUBLIC_SUPABASE_URL" ] || missing="$missing E2E_SUPABASE_URL"
+          [ -n "$NEXT_PUBLIC_SUPABASE_ANON_KEY" ] || missing="$missing E2E_SUPABASE_ANON_KEY"
+          [ -n "$SUPABASE_SERVICE_ROLE_KEY" ] || missing="$missing E2E_SUPABASE_SERVICE_ROLE_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::GitHub Secrets'da yo'q:$missing — sozlash: docs/ci.md"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Bog'liqliklarni o'rnatish
+        run: npm ci
+
+      - name: Playwright brauzeri
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E testlar
+        run: npx playwright test
+
+      - name: Hisobot (yiqilganda)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-natijalari
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

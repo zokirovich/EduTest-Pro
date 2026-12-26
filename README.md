@@ -122,6 +122,17 @@ npm run test:e2e
 
 Hammasi birdan: `npm run check`.
 
+Qo'shimcha (10-bosqich):
+
+```powershell
+npm run build:verify   # build + client bundle'da maxfiy kalit yo'qligi
+npm run test:load      # yuk testi: 100 o'quvchi bir vaqtda (docs/load-test.md)
+bash scripts/sql-tests.sh   # SQL testlari toza PostgreSQL'da (docs/ci.md)
+```
+
+GitHub'da har push va PR'da shularning hammasi avtomatik ishlaydi (CI) — sozlash: `docs/ci.md`.
+Xavfsizlik: `docs/security.md`.
+
 ## Loyiha tuzilmasi
 
 ```
