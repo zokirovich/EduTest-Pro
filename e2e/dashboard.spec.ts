@@ -73,9 +73,17 @@ test.describe("o'qituvchi dashboardi", () => {
     }
   });
 
-  test("oddiy o'qituvchi Auditlar bo'limini ko'rmaydi va ocha olmaydi", async ({ page }) => {
-    await expect(page.getByRole("link", { name: "Auditlar" })).toHaveCount(0);
+  test("oddiy o'qituvchi: Auditlar ochiladi (faqat o'z yozuvlari), Boshqaruv yo'q", async ({
+    page,
+  }) => {
+    // 10-bosqich: audit jurnali o'qituvchiga ham ochiq, lekin IP va begona yozuvlarsiz (e2e/audit.spec.ts)
+    await expect(page.getByRole("link", { name: "Auditlar" })).toHaveCount(1);
     await page.goto("/teacher/audit");
+    await expect(page).toHaveURL(/\/teacher\/audit$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Audit jurnali" })).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "IP" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Boshqaruv" })).toHaveCount(0);
+    await page.goto("/admin");
     await expect(page).toHaveURL(/\/teacher$/);
   });
 

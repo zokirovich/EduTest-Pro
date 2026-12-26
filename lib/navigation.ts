@@ -28,7 +28,10 @@ const STAFF_ITEMS: NavItem[] = [
   { href: "/teacher/results", label: n.results, icon: "results" },
 ];
 
-/** Rolga mos menyu. Audit va Boshqaruv faqat admin/owner uchun (RLS ham faqat ularga ochadi). */
+/**
+ * Rolga mos menyu. Audit jurnali barcha xodimlarga (o'qituvchi faqat o'ziga tegishli yozuvlarni ko'radi —
+ * public.teacher_audit_log), Boshqaruv faqat admin/owner uchun.
+ */
 export function navFor(role: Role): NavItem[] {
   if (role === "student") {
     return [
@@ -38,7 +41,7 @@ export function navFor(role: Role): NavItem[] {
   }
   const items = [...STAFF_ITEMS];
   const isAdmin = (ADMIN_ROLES as readonly Role[]).includes(role);
-  if (isAdmin) items.push({ href: "/teacher/audit", label: n.audit, icon: "audit" });
+  items.push({ href: "/teacher/audit", label: n.audit, icon: "audit" });
   items.push({ href: "/teacher/settings", label: n.settings, icon: "settings" });
   if (isAdmin) items.push({ href: "/admin", label: n.admin, icon: "admin", exact: true });
   return items;

@@ -1528,6 +1528,10 @@ export type Database = {
         Args: { p_attempt: string };
         Returns: Json;
       };
+      teacher_audit_log: {
+        Args: { p_params?: Json };
+        Returns: Json;
+      };
       teacher_results: {
         Args: { p_params?: Json };
         Returns: Json;

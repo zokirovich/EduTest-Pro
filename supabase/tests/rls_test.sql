@@ -334,9 +334,9 @@ begin
              'get_attempt_state', 'save_answer', 'attempt_heartbeat', 'submit_attempt',
              'log_attempt_event', 'get_attempt_review', 'expire_overdue_attempts',
              'teacher_results', 'teacher_results_filters', 'teacher_attempt_detail', 'exam_item_analysis',
-             'mark_notifications_read'])))
+             'mark_notifications_read', 'teacher_audit_log'])))
            and not coalesce(p.proconfig @> array['search_path=""'], false)$q$, 0);
-    r := r || pg_temp.run_check('tuzilma: loyihaning barcha SECURITY DEFINER funksiyalari topildi (56)', null, null,
+    r := r || pg_temp.run_check('tuzilma: loyihaning barcha SECURITY DEFINER funksiyalari topildi (57)', null, null,
       $q$select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
          where p.prosecdef
            and (n.nspname = 'private' or (n.nspname = 'public' and p.proname = any (array[
@@ -348,7 +348,7 @@ begin
              'get_attempt_state', 'save_answer', 'attempt_heartbeat', 'submit_attempt',
              'log_attempt_event', 'get_attempt_review', 'expire_overdue_attempts',
              'teacher_results', 'teacher_results_filters', 'teacher_attempt_detail', 'exam_item_analysis',
-             'mark_notifications_read'])))$q$, 56);
+             'mark_notifications_read', 'teacher_audit_log'])))$q$, 57);
 
     ------------------------------------------------------------------
     -- 8. Autentifikatsiya yordamchilari (2-bosqich)

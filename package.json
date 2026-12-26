@@ -22,7 +22,8 @@
     "check": "npm run typecheck && npm run lint && npm run test",
     "prepare": "husky",
     "check:contrast": "node scripts/check-contrast.mjs",
-    "check:secrets": "node scripts/check-bundle-secrets.mjs"
+    "check:secrets": "node scripts/check-bundle-secrets.mjs",
+    "test:load": "playwright test -c playwright.load.config.ts"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.2.3",

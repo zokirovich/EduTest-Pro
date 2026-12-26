@@ -206,6 +206,19 @@ classes, question_banks, questions, exams.
 Qoida `exam_results` va `student_answers` RLS'ida (`private.can_see_own_result`) amal qiladi.
 `exam_attempts.score/max_score` ustunlari mijozga umuman berilmaydi (ustun darajasidagi GRANT).
 
+### Audit jurnali (10-bosqich)
+
+`audit_logs` jadvali o'zgarmas (UPDATE/DELETE taqiqlangan) va RLS bilan faqat admin/egaga ochiq.
+O'qituvchi yozuvlarni faqat `public.teacher_audit_log(params)` (SECURITY DEFINER) orqali ko'radi:
+
+| Kim         | Ko'radigan yozuvlar                                                                                                                                         |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| o'qituvchi  | o'zi bajargan amallar; o'z imtihoni (`exam`) va undagi urinishlar (`exam_attempt`); o'z banki (`question_bank`); o'z sinfidagi o'quvchi profili (`profile`) |
+| admin / ega | tashkilotning barcha yozuvlari, IP manzil bilan                                                                                                             |
+| o'quvchi    | hech narsa (`forbidden`)                                                                                                                                    |
+
+Filtrlar: `q` (bajaruvchi ismi/logini), `category` (`auth`, `attempt`, `exam`, `results`, `questions`, `roster`, `other`), `status`, `from`/`to` (`YYYY-MM-DD`, Toshkent kuni), `page`, `pageSize` (≤ 200). IP manzil o'qituvchiga qaytarilmaydi. Test: `supabase/tests/audit_test.sql` (25 tekshiruv).
+
 ### Natijalar va analitika (9-bosqich)
 
 | Funksiya                                 | Kim                                                     | Vazifasi                                                                                                                                  |

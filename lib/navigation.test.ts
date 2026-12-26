@@ -6,7 +6,7 @@ import { parseTheme } from "./theme";
 describe("navFor", () => {
   const hrefs = (role: Parameters<typeof navFor>[0]) => navFor(role).map((i) => i.href);
 
-  it("o'qituvchi: 7 bo'lim, Auditlar va Boshqaruv yo'q", () => {
+  it("o'qituvchi: 8 bo'lim, Auditlar bor, Boshqaruv yo'q", () => {
     expect(hrefs("teacher")).toEqual([
       "/teacher",
       "/teacher/classes",
@@ -14,6 +14,7 @@ describe("navFor", () => {
       "/teacher/banks",
       "/teacher/exams",
       "/teacher/results",
+      "/teacher/audit",
       "/teacher/settings",
     ]);
   });

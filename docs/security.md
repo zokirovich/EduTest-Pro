@@ -46,13 +46,14 @@ keyingisi baribir to'xtatadi:
 
 ### 2. Boshqa o'quvchi yoki o'qituvchi ma'lumotini o'qish
 
-| Hujum                                                 | Chora                                                                           | Test                                                                                                                 | Holat |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ----- |
-| O'quvchi boshqa o'quvchining urinishini o'qiydi       | RLS: urinishni faqat egasi va imtihon egasi ko'radi                             | SQL-RLS: "student: boshqa o'quvchi urinishini o'qiy OLMAYDI", "student: boshqaning natijasini ko'rmaydi"             | ✅    |
-| O'qituvchi boshqa o'qituvchining natijalarini ko'radi | `teacher_results`, `teacher_attempt_detail` ichida `can_manage_exam` tekshiruvi | SQL-RES (ruxsatlar bo'limi); SQL-RLS: "teacher: faqat o'z imtihoni urinishlari"                                      | ✅    |
-| Boshqa tashkilot ma'lumotini o'qish                   | Har policy va funksiya `organization_id` bo'yicha cheklangan                    | SQL-RLS: "sinf: boshqa tashkilot o'qituvchisi rahbar bo'la olmaydi", "fan: boshqa tashkilotga fan qo'sha olmaydi"    | ✅    |
-| Kirmagan foydalanuvchi API'dan o'qiydi                | `anon` rolida `public` jadvallarga huquq yo'q; private funksiyalar yopiq        | SQL-RLS: "tuzilma: anon'da public jadvallarga hech qanday huquq yo'q", "anon: private funksiyalarni chaqira olmaydi" | ✅    |
-| O'quvchi audit logni o'qiydi                          | `audit_logs` faqat admin/egaga ko'rinadi                                        | SQL-RLS: "student: audit_logs o'qiy olmaydi", "teacher: audit_logs o'qiy olmaydi"                                    | ✅    |
+| Hujum                                                                    | Chora                                                                                                                      | Test                                                                                                                 | Holat |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ----- |
+| O'quvchi boshqa o'quvchining urinishini o'qiydi                          | RLS: urinishni faqat egasi va imtihon egasi ko'radi                                                                        | SQL-RLS: "student: boshqa o'quvchi urinishini o'qiy OLMAYDI", "student: boshqaning natijasini ko'rmaydi"             | ✅    |
+| O'qituvchi boshqa o'qituvchining natijalarini ko'radi                    | `teacher_results`, `teacher_attempt_detail` ichida `can_manage_exam` tekshiruvi                                            | SQL-RES (ruxsatlar bo'limi); SQL-RLS: "teacher: faqat o'z imtihoni urinishlari"                                      | ✅    |
+| Boshqa tashkilot ma'lumotini o'qish                                      | Har policy va funksiya `organization_id` bo'yicha cheklangan                                                               | SQL-RLS: "sinf: boshqa tashkilot o'qituvchisi rahbar bo'la olmaydi", "fan: boshqa tashkilotga fan qo'sha olmaydi"    | ✅    |
+| Kirmagan foydalanuvchi API'dan o'qiydi                                   | `anon` rolida `public` jadvallarga huquq yo'q; private funksiyalar yopiq                                                   | SQL-RLS: "tuzilma: anon'da public jadvallarga hech qanday huquq yo'q", "anon: private funksiyalarni chaqira olmaydi" | ✅    |
+| O'quvchi audit logni o'qiydi                                             | `audit_logs` faqat admin/egaga ko'rinadi                                                                                   | SQL-RLS: "student: audit_logs o'qiy olmaydi", "teacher: audit_logs o'qiy olmaydi"                                    | ✅    |
+| O'qituvchi boshqa o'qituvchi yoki o'quvchining audit yozuvlarini o'qiydi | `audit_logs` RLS bilan yopiq; o'qituvchi faqat `teacher_audit_log` orqali o'ziga tegishli yozuvlarni ko'radi, IP manzilsiz | `supabase/tests/audit_test.sql` (25); E2E `audit`                                                                    | ✅    |
 
 ### 3. Ballni soxtalashtirish
 
@@ -138,7 +139,7 @@ keyingisi baribir to'xtatadi:
 
 ## Ochiq masalalar (10-bosqichda tuzatiladi)
 
-Tuzatilgan: **A** (IP manbasi), **B** (XSS testi), **D** (build'da kalit qidirish), shuningdek IDOR uchun barcha sahifalarni qamrab olgan E2E test.
+Tuzatilgan: **A** (IP manbasi), **B** (XSS testi), **D** (build'da kalit qidirish), IDOR uchun barcha sahifalarni qamrab olgan E2E test va o'qituvchi uchun filtrli audit sahifasi.
 
 | #   | Muammo                                                                                                                                                                                                        | Reja                                                                                                         | Band |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ---- |
@@ -146,7 +147,6 @@ Tuzatilgan: **A** (IP manbasi), **B** (XSS testi), **D** (build'da kalit qidiris
 | E   | Demo maktab ma'lum parol bilan                                                                                                                                                                                | Production'da demo tashkilot bo'lsa health-check ogohlantiradi; o'chirish skripti                            | 6    |
 | F   | Tarmoq xatosida sessiya yo'qolgandek ko'rinadi. **Kirish va parol almashtirishda tuzatildi:** tarmoq xatosi endi xato parol sanalmaydi va hisobni bloklamaydi (`lib/auth/sign-in.ts`, UNIT `sign-in.test.ts`) | Sahifalarda ham "kirmagan" va "server bilan aloqa yo'q" holatlarini ajratish; aloqa yo'qligida xato sahifasi | 6    |
 | —   | `style-src 'unsafe-inline'` (Next.js va Tailwind inline style'lari uchun)                                                                                                                                     | Qabul qilingan xavf: skript emas, faqat style                                                                | —    |
-| —   | O'qituvchi uchun audit sahifasi yo'q (hozir faqat admin/egada)                                                                                                                                                | Filtrli audit sahifasi                                                                                       | 3    |
 
 ## Hisobot berish
 

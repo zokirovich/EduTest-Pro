@@ -1,0 +1,46 @@
+
+> edutest-pro@0.1.0 test:load
+> playwright test -c playwright.load.config.ts
+
+[WebServer] <w> [webpack.cache.PackFileCacheStrategy] Serializing big strings (105kiB) impacts deserialization performance (consider using Buffer instead and decode when needed)
+[WebServer] <w> [webpack.cache.PackFileCacheStrategy] Serializing big strings (116kiB) impacts deserialization performance (consider using Buffer instead and decode when needed)
+[WebServer] <w> [webpack.cache.PackFileCacheStrategy] Serializing big strings (272kiB) impacts deserialization performance (consider using Buffer instead and decode when needed)
+
+Running 1 test using 1 worker
+
+[load] tayyorlov: 100 o'quvchi, 10 savol, rejim=app
+[load] tayyor: 20/100
+[load] tayyor: 40/100
+[load] tayyor: 60/100
+[load] tayyor: 80/100
+[load] tayyor: 100/100
+[load] tayyorlov tugadi: 175 s
+[WebServer] [security] IP manzil x-forwarded-for dan olinmoqda — mijoz uni soxtalashtirishi mumkin. Vercel'dan tashqarida TRUSTED_IP_HEADER ni sozlang.
+
+# Yuk testi hisoboti (HTTP → Next.js → Supabase)
+
+- Sana: 2026-12-26T15:36:04.532Z
+- Manzil: http://localhost:3100
+- O'quvchilar: **100** (bir vaqtda), har biri 10 ta javob + 1 takror
+- So'rovlar: 1100, umumiy vaqt: 39.16 s, o'tkazuvchanlik: 25.5 javob/s
+
+| Ko'rsatkich | Qiymat |
+| --- | --- |
+| min | 2701 ms |
+| o'rtacha | 3274 ms |
+| p50 (mediana) | 2933 ms |
+| p90 | 4295 ms |
+| p95 | 5125 ms |
+| p99 | 6145 ms |
+| max | 7302 ms |
+| xatolar | 0 |
+| bazada javoblar | 1000 / 1000 |
+| noto'g'ri saqlangan | 0 |
+| takror → duplicate | 100 / 100 |
+
+Holatlar: answer:saved=1000, repeat:duplicate=100
+
+[load] test ma'lumotlari o'chirildi
+  ✓  1 load\answers.load.ts:373:1 › 100 o'quvchi bir vaqtda 10 tadan javob saqlaydi (app) (42.1s)
+
+  1 passed (5.2m)
