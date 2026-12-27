@@ -30,9 +30,13 @@ export async function middleware(request: NextRequest) {
     Boolean(protectedAreaFor(pathname)) || pathname.startsWith(CHANGE_PASSWORD_PATH);
   const needsRole = isProtected || isAuthPage(pathname);
 
-  const { session, applyCookies } = await getMiddlewareSession(request, { loadRole: needsRole });
+  const { session, unavailable, applyCookies } = await getMiddlewareSession(request, {
+    loadRole: needsRole,
+  });
 
-  if (needsRole) {
+  // Supabase javob bermadi: sessiya noma'lum — /login ga yubormaymiz. Sahifa o'zi sessiyani qayta
+  // tekshiradi va hali ham aloqa bo'lmasa "Server bilan aloqa yo'q" sahifasini ko'rsatadi.
+  if (needsRole && !unavailable) {
     const decision = resolveRouteAccess(pathname, session);
     if (decision.type === "redirect") {
       const res = NextResponse.redirect(new URL(decision.to, request.url));

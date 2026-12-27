@@ -123,6 +123,19 @@ const login = defineAction({
       throw new ActionError("INTERNAL", m.errors.authUnavailable);
     }
 
+    // Supabase'ning o'z limiti oshdi (masalan, butun sinf bir vaqtda kirmoqda) — ham sanalmaydi.
+    if (signIn.kind === "busy") {
+      await writeAuditLog(
+        {
+          ...auditBase,
+          status: "error",
+          metadata: { reason: "auth_rate_limited", key: idKey, attempts: signIn.attempts },
+        },
+        meta,
+      ).catch(() => undefined);
+      throw new ActionError("RATE_LIMITED", m.errors.authBusy);
+    }
+
     if (signIn.kind === "invalid") {
       const lockedUntil = await registerFailure(idKey, ipKey);
       await writeAuditLog(
@@ -317,6 +330,7 @@ const changePassword = defineAction({
       supabase.auth.signInWithPassword({ email, password: input.currentPassword }),
     );
     if (verify.kind === "unavailable") throw new ActionError("INTERNAL", m.errors.authUnavailable);
+    if (verify.kind === "busy") throw new ActionError("RATE_LIMITED", m.errors.authBusy);
     if (verify.kind === "invalid") {
       const lockedUntil = await registerFailure(idKey, ipThrottleKey(meta.ip));
       if (lockedUntil) throw new ActionError("RATE_LIMITED", lockedMessage(lockedUntil));

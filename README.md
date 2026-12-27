@@ -131,7 +131,8 @@ bash scripts/sql-tests.sh   # SQL testlari toza PostgreSQL'da (docs/ci.md)
 ```
 
 GitHub'da har push va PR'da shularning hammasi avtomatik ishlaydi (CI) — sozlash: `docs/ci.md`.
-Xavfsizlik: `docs/security.md`.
+Xavfsizlik: `docs/security.md`. Monitoring, loglar, Sentry va production'dan oldingi ro'yxat: `docs/operations.md`.
+Demo maktabni o'chirish (production'dan oldin shart): `supabase/seed/remove_demo.sql`.
 
 ## Loyiha tuzilmasi
 

@@ -7,6 +7,7 @@ import { getSessionUser } from "@/lib/auth/session";
 import { secureToken } from "@/lib/crypto-random";
 import { serverEnv } from "@/lib/env/server";
 import { ipSource, resolveClientIp } from "@/lib/http/client-ip";
+import { log } from "@/lib/log";
 import { getRateLimiter } from "@/lib/rate-limit/server";
 
 import { createDefineAction, type RequestMeta } from "./create-define-action";
@@ -28,10 +29,9 @@ export async function getRequestMeta(): Promise<RequestMeta> {
     ipSource(config) === "forwarded-unverified"
   ) {
     warnedUnverifiedIp = true;
-    console.warn(
-      "[security] IP manzil x-forwarded-for dan olinmoqda — mijoz uni soxtalashtirishi mumkin. " +
-        "Vercel'dan tashqarida TRUSTED_IP_HEADER ni sozlang.",
-    );
+    log.warn("security.ip_unverified", {
+      note: "IP manzil x-forwarded-for dan olinmoqda — mijoz uni soxtalashtirishi mumkin. Vercel'dan tashqarida TRUSTED_IP_HEADER ni sozlang.",
+    });
   }
   const ip = resolveClientIp(h, config);
   return {
@@ -61,7 +61,7 @@ export const defineAction = createDefineAction({
   getRequestMeta,
   writeAudit: writeAuditLog,
   checkRateLimit: async (key, rule) => (await getRateLimiter().check(key, rule)).allowed,
-  logError: (message, context) => console.error(`[action] ${message}`, context),
+  logError: (message, context) => log.error("action.error", { message, ...context }),
 });
 
 /** Sinonim: `withAuth({...})` — `defineAction` bilan bir xil. */

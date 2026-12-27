@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  isRateLimitedAuthError,
   isTransientAuthError,
   isTransientPgResult,
   retryTransient,
@@ -27,6 +28,22 @@ describe("isTransientAuthError", () => {
     expect(isTransientAuthError({ name: "AuthRetryableFetchError", status: 503 })).toBe(true);
     expect(isTransientAuthError({ name: "AuthUnknownError" })).toBe(true);
     expect(isTransientAuthError({ name: "AuthApiError", status: 502 })).toBe(true);
+  });
+
+  it("429 / over_request_rate_limit — limit oshdi (vaqtinchalik, qayta urinish xavfsiz)", () => {
+    expect(isRateLimitedAuthError({ name: "AuthApiError", status: 429 })).toBe(true);
+    expect(
+      isRateLimitedAuthError({
+        name: "AuthApiError",
+        status: 400,
+        code: "over_request_rate_limit",
+      }),
+    ).toBe(true);
+    expect(
+      isRateLimitedAuthError({ name: "AuthApiError", status: 400, code: "invalid_credentials" }),
+    ).toBe(false);
+    expect(isRateLimitedAuthError(null)).toBe(false);
+    expect(isTransientAuthError({ name: "AuthApiError", status: 429 })).toBe(true);
   });
 
   it("aniq javoblar — vaqtinchalik emas", () => {

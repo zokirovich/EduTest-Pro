@@ -140,6 +140,8 @@ export const uz = {
     submitChange: "Saqlash",
     errors: {
       invalidCredentials: "Login yoki parol noto'g'ri.",
+      authBusy:
+        "Hozir juda ko'p foydalanuvchi bir vaqtda kirmoqda. Parolingiz to'g'ri bo'lishi mumkin — bir daqiqadan so'ng qayta urinib ko'ring.",
       authUnavailable:
         "Server bilan aloqa yo'q. Parolingiz to'g'ri bo'lishi mumkin — internetni tekshirib, birozdan so'ng qayta urinib ko'ring.",
       locked:
@@ -936,6 +938,17 @@ export const uz = {
     markAll: "Barchasi o'qildi",
     markRead: "O'qildi",
   },
+  errorPage: {
+    unavailableTitle: "Server bilan aloqa yo'q",
+    unavailableText:
+      "Internet aloqasi uzilgan yoki server vaqtincha javob bermayapti. Siz tizimdan chiqmadingiz — aloqa tiklangach sahifani qayta yuklang.",
+    genericTitle: "Sahifani ochib bo'lmadi",
+    genericText:
+      "Kutilmagan xato yuz berdi. Xato haqida ma'lumot yozib olindi. Qayta urinib ko'ring; takrorlansa, administratorga xabar bering.",
+    retry: "Qayta urinish",
+    home: "Bosh sahifa",
+    code: "Xato kodi",
+  },
   audit: {
     title: "Audit jurnali",
     subtitleTeacher:
@@ -1050,6 +1063,8 @@ export const uz = {
     BUSINESS_RULE: "Amalni bajarib bo'lmaydi.",
     INTERNAL: "Kutilmagan xato yuz berdi. Keyinroq qayta urinib ko'ring.",
     notFoundTitle: "Sahifa topilmadi",
+    unavailable:
+      "Server bilan aloqa yo'q. Internetni tekshirib, birozdan so'ng qayta urinib ko'ring.",
     notFoundText: "Siz qidirgan sahifa mavjud emas yoki ko'chirilgan.",
   },
 } as const;

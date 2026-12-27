@@ -17,8 +17,19 @@ export type PgResultLike = { error: { code?: string; message?: string } | null; 
  * auth-js: `AuthRetryableFetchError` — javob yo'q (status 0) yoki 502/503/504;
  * `AuthUnknownError` — javob JSON emas (proksi/Cloudflare sahifasi yoki uzilgan tana).
  */
+/**
+ * Supabase Auth limiti oshdi: HTTP 429 / `over_request_rate_limit` (masalan, imtihon boshida butun
+ * sinf bir vaqtda kirganda). So'rov serverda BAJARILMAGAN — qayta urinish xavfsiz. Bu "noto'g'ri
+ * parol" ham, "tizimga kirmagan" ham emas.
+ */
+export function isRateLimitedAuthError(error: AuthErrorLike): boolean {
+  if (!error) return false;
+  return error.status === 429 || error.code === "over_request_rate_limit";
+}
+
 export function isTransientAuthError(error: AuthErrorLike): boolean {
   if (!error) return false;
+  if (isRateLimitedAuthError(error)) return true;
   if (error.name === "AuthRetryableFetchError" || error.name === "AuthUnknownError") return true;
   return (
     typeof error.status === "number" &&

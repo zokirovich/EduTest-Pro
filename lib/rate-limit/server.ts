@@ -1,6 +1,7 @@
 import "server-only";
 
 import { serverEnv } from "@/lib/env/server";
+import { log } from "@/lib/log";
 
 import {
   FallbackRateLimiter,
@@ -24,10 +25,7 @@ export function getRateLimiter(): RateLimiter {
           new UpstashRateLimiter(env.UPSTASH_REDIS_REST_URL, env.UPSTASH_REDIS_REST_TOKEN),
           memory,
           (err) =>
-            console.error(
-              "[rate-limit] Upstash ishlamadi, xotiradagi limiterga o'tildi:",
-              String(err),
-            ),
+            log.error("rate_limit.redis_failed", { note: "xotiradagi limiterga o'tildi", err }),
         )
       : memory;
   return limiter;

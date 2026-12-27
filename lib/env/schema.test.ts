@@ -55,6 +55,17 @@ describe("parseServerEnv", () => {
     );
   });
 
+  it("SENTRY_DSN ixtiyoriy, lekin formati tekshiriladi", () => {
+    expect(parseServerEnv({ ...valid, SENTRY_DSN: "" }).SENTRY_DSN).toBeUndefined();
+    expect(
+      parseServerEnv({ ...valid, SENTRY_DSN: "https://abc123@o1.ingest.sentry.io/42" }).SENTRY_DSN,
+    ).toBe("https://abc123@o1.ingest.sentry.io/42");
+    expect(() => parseServerEnv({ ...valid, SENTRY_DSN: "http://abc@host/42" })).toThrow(
+      /SENTRY_DSN/,
+    );
+    expect(() => parseServerEnv({ ...valid, SENTRY_DSN: "sentry.io" })).toThrow(/SENTRY_DSN/);
+  });
+
   it("service role kaliti NEXT_PUBLIC_ ga qo'yilsa to'xtatadi", () => {
     expect(() =>
       parseServerEnv({ ...valid, NEXT_PUBLIC_LEAK: valid.SUPABASE_SERVICE_ROLE_KEY }),

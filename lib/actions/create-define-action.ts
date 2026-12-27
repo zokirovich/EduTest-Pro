@@ -1,6 +1,8 @@
 import type { z } from "zod";
 
 import type { Role, SessionUser } from "@/lib/auth/types";
+import { isServiceUnavailableError } from "@/lib/errors/unavailable";
+import { messages } from "@/lib/i18n";
 import type { Json } from "@/lib/supabase/database.types";
 import type { RateLimitRule } from "@/lib/rate-limit";
 
@@ -193,6 +195,15 @@ export function createDefineAction(deps: ActionDeps) {
             });
           }
           return failure(err.code, err.message, err.fieldErrors);
+        }
+        // Supabase javob bermadi (tarmoq/shlyuz): "aloqa yo'q" — "kirmagan" yoki umumiy xato emas.
+        // Audit yozilmaydi: baza o'zi javob bermayapti.
+        if (isServiceUnavailableError(err)) {
+          deps.logError("action: Supabase bilan aloqa yo'q", {
+            action: config.name,
+            requestId: meta.requestId,
+          });
+          return failure("INTERNAL", messages.errors.unavailable);
         }
         // Next.js redirect()/notFound() maxsus xatolarini yutib yubormaymiz.
         if (isNextControlFlowError(err)) throw err;

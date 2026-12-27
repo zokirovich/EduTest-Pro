@@ -4,7 +4,7 @@ import { signInWithRetry } from "./sign-in";
 
 type Reply = {
   data: { user: { id: string } | null };
-  error: { name?: string; status?: number } | null;
+  error: { name?: string; status?: number; code?: string } | null;
 };
 
 function fakeAuth(replies: Reply[]) {
@@ -24,6 +24,10 @@ const networkDown: Reply = {
 };
 const gateway: Reply = { data: { user: null }, error: { name: "AuthApiError", status: 503 } };
 
+const rateLimited: Reply = {
+  data: { user: null },
+  error: { name: "AuthApiError", status: 429 },
+};
 const fast = { attempts: 3, baseDelayMs: 0, sleep: async () => undefined };
 
 describe("signInWithRetry", () => {
@@ -60,5 +64,17 @@ describe("signInWithRetry", () => {
   it("xatosiz, lekin foydalanuvchisiz javob — 'invalid'", async () => {
     const f = fakeAuth([{ data: { user: null }, error: null }]);
     expect(await signInWithRetry(f.auth, fast)).toEqual({ kind: "invalid" });
+  });
+
+  it("Supabase limiti oshsa (429) — qayta urinadi; o'tsa kiradi", async () => {
+    const f = fakeAuth([rateLimited, ok]);
+    expect(await signInWithRetry(f.auth, fast)).toEqual({ kind: "ok", user: { id: "u1" } });
+    expect(f.calls()).toBe(2);
+  });
+
+  it("limit tushmasa — 'busy' (noto'g'ri parol EMAS, hisob bloklanmaydi)", async () => {
+    const f = fakeAuth([rateLimited]);
+    expect(await signInWithRetry(f.auth, fast)).toEqual({ kind: "busy", attempts: 3 });
+    expect(f.calls()).toBe(3);
   });
 });

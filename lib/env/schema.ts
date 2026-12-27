@@ -55,6 +55,16 @@ export const serverEnvSchema = publicEnvSchema
         })
         .optional(),
     ),
+    /** Sentry (ixtiyoriy): https://<kalit>@o123.ingest.sentry.io/456 — bo'sh bo'lsa xatolar faqat logga yoziladi. */
+    SENTRY_DSN: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .regex(/^https:\/\/[^@\s]+@[^/\s]+\/\d+$/, {
+          error: "SENTRY_DSN formati: https://<kalit>@<host>/<loyiha raqami>",
+        })
+        .optional(),
+    ),
     OCR_SPACE_LANGUAGE: z.preprocess(
       emptyToUndefined,
       z
