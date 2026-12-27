@@ -8,15 +8,34 @@ export async function login(page: Page, identifier: string, password: string, or
   await page.getByRole("button", { name: "Kirish", exact: true }).click();
 }
 
-/** Sahifada gorizontal skroll (kontent ekrandan chiqib ketishi) yo'qligini tekshiradi. */
+/**
+ * Sahifada gorizontal skroll (kontent ekrandan chiqib ketishi) yo'qligini tekshiradi.
+ * Yiqilsa, xabarda ekrandan chiqqan elementlar ko'rsatiladi — qaysi biri aybdorligini darhol ko'rish uchun.
+ */
 export async function expectNoHorizontalOverflow(page: Page) {
-  const { scrollWidth, innerWidth } = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
-    innerWidth: window.innerWidth,
-  }));
+  const { scrollWidth, innerWidth, culprits } = await page.evaluate(() => {
+    const vw = window.innerWidth;
+    const list: string[] = [];
+    for (const el of Array.from(document.querySelectorAll("body *"))) {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.right > vw + 1) {
+        const cls = (el.getAttribute("class") ?? "").split(/\s+/).slice(0, 4).join(".");
+        const text = (el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 40);
+        list.push(
+          `<${el.tagName.toLowerCase()}${cls ? `.${cls}` : ""}> o'ng=${Math.round(r.right)}px "${text}"`,
+        );
+      }
+      if (list.length >= 5) break;
+    }
+    return {
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: vw,
+      culprits: list,
+    };
+  });
   expect(
     scrollWidth,
-    `sahifa kengligi ${scrollWidth}px > ekran ${innerWidth}px`,
+    `sahifa kengligi ${scrollWidth}px > ekran ${innerWidth}px. Ekrandan chiqqanlar:\n${culprits.join("\n")}`,
   ).toBeLessThanOrEqual(innerWidth + 1);
 }
 

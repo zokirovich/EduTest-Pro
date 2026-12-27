@@ -47,20 +47,26 @@ function short(text: string, max = 18): string {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
-/** Ekran o'quvchilar uchun grafik ma'lumotlari jadvali (vizual ko'rinmaydi). */
+/**
+ * Ekran o'quvchilar uchun grafik ma'lumotlari jadvali (vizual ko'rinmaydi).
+ * `sr-only` jadvalning O'ZIGA emas, o'rovchi div'ga beriladi: brauzerlar <table> da `width: 1px`
+ * ni e'tiborsiz qoldiradi va ko'rinmas jadval sahifani telefonda gorizontal cho'zib yuborardi.
+ */
 function SrTable({ caption, rows }: { caption: string; rows: [string, string][] }) {
   return (
-    <table className="sr-only">
-      <caption>{caption}</caption>
-      <tbody>
-        {rows.map(([k, v], i) => (
-          <tr key={`${k}-${i}`}>
-            <th scope="row">{k}</th>
-            <td>{v}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div className="sr-only">
+      <table>
+        <caption>{caption}</caption>
+        <tbody>
+          {rows.map(([k, v], i) => (
+            <tr key={`${k}-${i}`}>
+              <th scope="row">{k}</th>
+              <td>{v}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

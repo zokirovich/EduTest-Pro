@@ -72,25 +72,28 @@ export function AnalysisChart({ points }: { points: AnalysisPoint[] }) {
           <Scatter name={am.statFlagged} data={flagged} fill="var(--destructive)" />
         </ScatterChart>
       </ResponsiveContainer>
-      <table className="sr-only">
-        <caption>{am.chartTitle}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{am.colQuestion}</th>
-            <th scope="col">{am.colDifficulty}</th>
-            <th scope="col">{am.colDiscrimination}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {points.map((p) => (
-            <tr key={p.label}>
-              <th scope="row">{p.text}</th>
-              <td>{p.p.toFixed(2)}</td>
-              <td>{p.d.toFixed(2)}</td>
+      {/* sr-only o'rovchi div'da: <table> da width:1px ishlamaydi va sahifa telefonda cho'ziladi */}
+      <div className="sr-only">
+        <table>
+          <caption>{am.chartTitle}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{am.colQuestion}</th>
+              <th scope="col">{am.colDifficulty}</th>
+              <th scope="col">{am.colDiscrimination}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {points.map((p) => (
+              <tr key={p.label}>
+                <th scope="row">{p.text}</th>
+                <td>{p.p.toFixed(2)}</td>
+                <td>{p.d.toFixed(2)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
